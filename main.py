@@ -49,14 +49,11 @@ TILE_HEIGHT = 120
 TILE_SPEED = 5
 
 class Tile:
-
     def __init__(self, column):
 
         self.column = column
-
         self.x = column * COLUMN_WIDTH
         self.y = -TILE_HEIGHT
-
         self.width = TILE_WIDTH
         self.height = TILE_HEIGHT
 
@@ -64,7 +61,6 @@ class Tile:
         self.y += TILE_SPEED
 
     def draw(self, screen):
-
         pygame.draw.rect(
             screen,
             BLACK,
@@ -81,9 +77,7 @@ tiles = []
 
 spawn_timer = 0
 spawn_interval = 60
-
 score = 0
-
 game_over = False
 
 # ==========================================
@@ -97,20 +91,16 @@ while running:
     # --------------------------------------
 
     success, frame = cap.read()
-
     if not success:
         print("Gagal membaca frame webcam.")
         break
 
     frame = cv2.flip(frame, 1)
-
     h, w, c = frame.shape
-
     rgb_frame = cv2.cvtColor(
         frame,
         cv2.COLOR_BGR2RGB
     )
-
     results = hands.process(rgb_frame)
 
     # --------------------------------------
@@ -118,11 +108,8 @@ while running:
     # --------------------------------------
 
     finger_x, finger_y = 0, 0
-
     hand_detected = False
-
     if results.multi_hand_landmarks:
-
         for hand_landmarks in results.multi_hand_landmarks:
 
             index_tip = hand_landmarks.landmark[
@@ -136,9 +123,7 @@ while running:
             finger_y = int(
                 index_tip.y * SCREEN_HEIGHT
             )
-
             hand_detected = True
-
             mp_draw.draw_landmarks(
                 frame,
                 hand_landmarks,
@@ -272,7 +257,6 @@ while running:
     # --------------------------------------
 
     pygame.display.flip()
-
     clock.tick(60)
 
     # --------------------------------------
@@ -283,7 +267,6 @@ while running:
         "Webcam Hand Tracking",
         frame
     )
-
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
 
@@ -292,9 +275,6 @@ while running:
 # ==========================================
 
 cap.release()
-
 hands.close()
-
 cv2.destroyAllWindows()
-
 pygame.quit()
