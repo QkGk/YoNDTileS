@@ -3,7 +3,7 @@ import cv2
 import mediapipe as mp
 import pygame
 import random
-#halo
+#halo dito
 
 
 # ==========================================
