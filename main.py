@@ -4,6 +4,8 @@ import mediapipe as mp
 import pygame
 import random
 
+#PAK HASAN DOSEN PALING JAGO
+
 # ==========================================
 # KONFIGURASI LAYOUT
 # ==========================================
