@@ -44,15 +44,15 @@ font = pygame.font.Font(None, 40)
 #==========================================
 COLUMN_WIDTH = SCREEN_WIDTH // 4
 
-TILE_WIDTH = COLUMN_WIDTH
-TILE_HEIGHT = 120
-TILE_SPEED = 5
+TILE_WIDTH = 150
+TILE_HEIGHT = 80
+TILE_SPEED = 10
 
 class Tile:
     def __init__(self, column):
 
         self.column = column
-        self.x = column * COLUMN_WIDTH
+        self.x = column * COLUMN_WIDTH + (COLUMN_WIDTH - TILE_WIDTH) // 2
         self.y = -TILE_HEIGHT
         self.width = TILE_WIDTH
         self.height = TILE_HEIGHT
@@ -76,7 +76,7 @@ running = True
 tiles = []
 
 spawn_timer = 0
-spawn_interval = 60
+spawn_interval = 30
 score = 0
 game_over = False
 
