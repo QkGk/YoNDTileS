@@ -4,10 +4,14 @@ import mediapipe as mp
 import pygame
 import random
 
+
+# ==========================================
+# KONFIGURASI LAYOUT
+# ==========================================
+
 #inisialisasi MediaPipe Hands
 mp_hands = mp.solutions.hands
 mp_draw = mp.solutions.drawing_utils
-
 hands = mp_hands.Hands(
     max_num_hands=1,
     min_detection_confidence=0.7,
@@ -18,31 +22,26 @@ cap = cv2.VideoCapture(0)
 #init pygame
 pygame.init()
 
-SCREEN_WIDTH = 800
+pygame.display.set_caption("ProjectPianoo")
+SCREEN_WIDTH = 1000
 SCREEN_HEIGHT = 600
-
+SCOREBOARD_WIDTH = 200
+GAME_AREA_WIDTH = 600
 screen = pygame.display.set_mode(
     (SCREEN_WIDTH, SCREEN_HEIGHT)
 )
-
-pygame.display.set_caption("Air Piano Tiles")
-
 clock = pygame.time.Clock()
-
-# Warna
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
 RED = (255, 0, 0)
 GRAY = (200, 200, 200)
 GREEN = (0, 200, 0)
-
-# Font
 font = pygame.font.Font(None, 40)
 
 #==========================================
-#            Konfigurasi Tile
+# TILE
 #==========================================
-COLUMN_WIDTH = SCREEN_WIDTH // 4
+COLUMN_WIDTH = GAME_AREA_WIDTH // 4
 
 TILE_WIDTH = 150
 TILE_HEIGHT = 80
@@ -52,7 +51,7 @@ class Tile:
     def __init__(self, column):
 
         self.column = column
-        self.x = column * COLUMN_WIDTH + (COLUMN_WIDTH - TILE_WIDTH) // 2
+        self.x = SCOREBOARD_WIDTH + column * COLUMN_WIDTH + (COLUMN_WIDTH - TILE_WIDTH) // 2
         self.y = -TILE_HEIGHT
         self.width = TILE_WIDTH
         self.height = TILE_HEIGHT
@@ -117,8 +116,8 @@ while running:
             ]
 
             finger_x = int(
-                index_tip.x * SCREEN_WIDTH
-            )
+                index_tip.x * GAME_AREA_WIDTH 
+            ) + SCOREBOARD_WIDTH
 
             finger_y = int(
                 index_tip.y * SCREEN_HEIGHT
@@ -149,13 +148,32 @@ while running:
     # E. GAMBAR 4 KOLOM
     # --------------------------------------
 
+    # Background scoreboard
+    pygame.draw.rect(
+        screen,
+        (35, 45, 65),
+        (0, 0, SCOREBOARD_WIDTH, SCREEN_HEIGHT)
+    )
+
+    # Garis pemisah scoreboard dan game
+    pygame.draw.line(
+        screen,
+        BLACK,
+        (SCOREBOARD_WIDTH, 0),
+        (SCOREBOARD_WIDTH, SCREEN_HEIGHT),
+        3
+    )
+
+    # Garis pembatas 4 kolom
     for i in range(1, 4):
+
+        x = SCOREBOARD_WIDTH + i * COLUMN_WIDTH
 
         pygame.draw.line(
             screen,
             GRAY,
-            (i * COLUMN_WIDTH, 0),
-            (i * COLUMN_WIDTH, SCREEN_HEIGHT),
+            (x, 0),
+            (x, SCREEN_HEIGHT),
             2
         )
 
@@ -221,18 +239,29 @@ while running:
         )
 
     # --------------------------------------
-    # K. MENAMPILKAN SCORE
+    # K. SCOREBOARD
     # --------------------------------------
 
-    score_text = font.render(
-        f"Score: {score}",
+    score_label = font.render(
+        "SCORE",
         True,
-        RED
+        WHITE
+    )
+
+    score_text = font.render(
+        str(score),
+        True,
+        GREEN
+    )
+
+    screen.blit(
+        score_label,
+        (55, 100)
     )
 
     screen.blit(
         score_text,
-        (20, 20)
+        (85, 150)
     )
 
     # --------------------------------------
