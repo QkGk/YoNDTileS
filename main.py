@@ -4,13 +4,8 @@ import mediapipe as mp
 import pygame
 import random
 
-#PAK HASAN DOSEN PALING JAGO
 
-# ==========================================
-# KONFIGURASI LAYOUT
-# ==========================================
-
-#inisialisasi MediaPipe Hands
+#inisialisasi mp & webcam
 mp_hands = mp.solutions.hands
 mp_draw = mp.solutions.drawing_utils
 hands = mp_hands.Hands(
@@ -18,11 +13,14 @@ hands = mp_hands.Hands(
     min_detection_confidence=0.7,
     min_tracking_confidence=0.7,
 )
-#webcam capture
-cap = cv2.VideoCapture(0)
-#init pygame
-pygame.init()
 
+cap = cv2.VideoCapture(0)   #webcam
+
+# ==========================================
+# VARIABEL GAME
+# ==========================================
+
+pygame.init()
 pygame.display.set_caption("ProjectPianoo")
 SCREEN_WIDTH = 1000
 SCREEN_HEIGHT = 600
@@ -39,6 +37,13 @@ GRAY = (200, 200, 200)
 GREEN = (0, 200, 0)
 font = pygame.font.Font(None, 40)
 
+running = True
+tiles = []
+spawn_timer = 0
+spawn_interval = 30
+score = 0
+game_over = False
+
 #==========================================
 # TILE
 #==========================================
@@ -50,7 +55,6 @@ TILE_SPEED = 10
 
 class Tile:
     def __init__(self, column):
-
         self.column = column
         self.x = SCOREBOARD_WIDTH + column * COLUMN_WIDTH + (COLUMN_WIDTH - TILE_WIDTH) // 2
         self.y = -TILE_HEIGHT
@@ -68,29 +72,11 @@ class Tile:
         )
 
 # ==========================================
-# VARIABEL GAME
-# ==========================================
-
-running = True
-
-tiles = []
-
-spawn_timer = 0
-spawn_interval = 30
-score = 0
-game_over = False
-
-# ==========================================
-# 6. GAME LOOP
+# GAME LOOP
 # ==========================================
 
 while running:
-
-    # --------------------------------------
-    # A. INPUT WEBCAM
-    # --------------------------------------
-
-    success, frame = cap.read()
+    success, frame = cap.read()     #INPUT WEBCAM
     if not success:
         print("Gagal membaca frame webcam.")
         break
@@ -103,11 +89,7 @@ while running:
     )
     results = hands.process(rgb_frame)
 
-    # --------------------------------------
-    # B. HAND TRACKING
-    # --------------------------------------
-
-    finger_x, finger_y = 0, 0
+    finger_x, finger_y = 0, 0       #HAND TRACK
     hand_detected = False
     if results.multi_hand_landmarks:
         for hand_landmarks in results.multi_hand_landmarks:
@@ -130,32 +112,27 @@ while running:
                 mp_hands.HAND_CONNECTIONS
             )
 
-    # --------------------------------------
-    # C. EVENT PYGAME
-    # --------------------------------------
-
-    for event in pygame.event.get():
+    for event in pygame.event.get():            #EVENT PYGAMES
 
         if event.type == pygame.QUIT:
             running = False
 
-    # --------------------------------------
-    # D. BACKGROUND
-    # --------------------------------------
-
-    screen.fill(WHITE)
-
-    # --------------------------------------
-    # E. GAMBAR 4 KOLOM
-    # --------------------------------------
-
+#BACKGROUND
+    screen.fill(WHITE)      
     # Background scoreboard
     pygame.draw.rect(
         screen,
         (35, 45, 65),
         (0, 0, SCOREBOARD_WIDTH, SCREEN_HEIGHT)
     )
-
+    # Background panel kanan
+    pygame.draw.rect(
+        screen,
+        (35, 45, 65),
+        (SCOREBOARD_WIDTH + GAME_AREA_WIDTH, 0,
+         SCREEN_WIDTH - SCOREBOARD_WIDTH - GAME_AREA_WIDTH,
+        SCREEN_HEIGHT)
+)
     # Garis pemisah scoreboard dan game
     pygame.draw.line(
         screen,
@@ -177,11 +154,8 @@ while running:
             (x, SCREEN_HEIGHT),
             2
         )
-
-    # --------------------------------------
-    # F. SPAWN TILE
-    # --------------------------------------
-
+#TILES
+    #SPAWN TILE
     if not game_over:
         spawn_timer += 1
         if spawn_timer >= spawn_interval:
@@ -190,10 +164,6 @@ while running:
                 Tile(random_column)
             )
             spawn_timer = 0
-
-    # --------------------------------------
-    # G. UPDATE TILE
-    # --------------------------------------
 
     if not game_over:
         for tile in tiles[:]:
@@ -205,11 +175,8 @@ while running:
                 tile.width,
                 tile.height
             )
-            # ----------------------------------
-            # H. COLLISION DETECTION
-            # ----------------------------------
-
-            if hand_detected:
+    #Hand collision detector
+            if hand_detected:   
                 if tile_rect.collidepoint(
                     finger_x,
                     finger_y
@@ -218,20 +185,12 @@ while running:
                     score += 1
                     print("TILE BERHASIL DITEKAN!")
                     continue
-
-            # ----------------------------------
-            # I. GAME OVER
-            # ----------------------------------
-
-            if tile.y > SCREEN_HEIGHT:
+    #Jika game Over                   
+            if tile.y > SCREEN_HEIGHT:  
                 game_over = True
                 print("GAME OVER!")
-
-    # --------------------------------------
-    # J. INDIKATOR POSISI JARI
-    # --------------------------------------
-
-    if hand_detected:
+    #Indikator posisi jari
+    if hand_detected:   
         pygame.draw.circle(
             screen,
             RED,
@@ -239,10 +198,7 @@ while running:
             15
         )
 
-    # --------------------------------------
-    # K. SCOREBOARD
-    # --------------------------------------
-
+#SCOREBOARD
     score_label = font.render(
         "SCORE",
         True,
@@ -265,10 +221,7 @@ while running:
         (85, 150)
     )
 
-    # --------------------------------------
-    # L. GAME OVER SCREEN
-    # --------------------------------------
-
+    #Game over screen
     if game_over:
 
         game_over_text = font.render(
@@ -282,17 +235,11 @@ while running:
              SCREEN_HEIGHT // 2)
         )
 
-    # --------------------------------------
-    # M. UPDATE DISPLAY
-    # --------------------------------------
-
+    #Update display
     pygame.display.flip()
     clock.tick(60)
 
-    # --------------------------------------
-    # N. PREVIEW WEBCAM
-    # --------------------------------------
-
+    #Preview webcam
     cv2.imshow(
         "Webcam Hand Tracking",
         frame
@@ -300,10 +247,7 @@ while running:
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
 
-# ==========================================
-# 7. CLEAN UP
-# ==========================================
-
+#CLEANUP
 cap.release()
 hands.close()
 cv2.destroyAllWindows()
