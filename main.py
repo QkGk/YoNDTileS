@@ -39,7 +39,7 @@ font = pygame.font.Font(None, 40)
 
 running = True
 tiles = []
-spawn_timer = 0
+spawn_timer = 5 
 spawn_interval = 30
 score = 0
 game_over = False
@@ -50,7 +50,7 @@ game_over = False
 COLUMN_WIDTH = GAME_AREA_WIDTH // 4
 
 TILE_WIDTH = 150
-TILE_HEIGHT = 80
+TILE_HEIGHT = 200
 TILE_SPEED = 10
 
 class Tile:
