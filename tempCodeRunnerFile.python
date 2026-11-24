@@ -1,0 +1,158 @@
+import cv2
+import mediapipe as mp
+import pygame
+import sys
+
+# Initialize Pygame
+pygame.init()
+
+# Set Screen Resolution (Berdasarkan dimensi Figma: 1370 x 768.5 dibulatkan ke 1370 x 768)
+SCREEN_WIDTH, SCREEN_HEIGHT = 1370, 768
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+pygame.display.set_caption("YoNDtileS - Main Menu")
+clock = pygame.time.Clock()
+
+# --- COLORS & FONTS ---
+WHITE = (255, 255, 255)
+GRAY = (150, 150, 150)
+RED = (255, 80, 80)
+BLUE_TINT = (0, 0, 50, 100) # Untuk overlay gelap khas malam hari
+
+# Anda bisa mengganti dengan font khusus .ttf jika ada
+font_title = pygame.font.SysFont("Courier New", 72, bold=True)
+font_menu = pygame.font.SysFont("Trebuchet MS", 42, bold=True)
+font_exit = pygame.font.SysFont("Trebuchet MS", 28, bold=True)
+
+# --- LOAD ASSETS ---
+# Silakan ganti 'background.jpg' dengan file background anime malam hari milik Anda
+try:
+    bg_image = pygame.image.load("background.jpg")
+    bg_image = pygame.transform.scale(bg_image, (SCREEN_WIDTH, SCREEN_HEIGHT))
+except FileNotFoundError:
+    # Jika gambar tidak ada, buat fallback background gradien biru/merah gelap
+    bg_image = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+    bg_image.fill((10, 10, 25))
+
+# --- CAMERA & MEDIAPIPE INITIALIZATION ---
+# Ini disiapkan agar frame kamera bisa diintegrasikan (misal: untuk mendeteksi tangan)
+cap = cv2.VideoCapture(0)
+mp_hands = mp.solutions.hands
+hands = mp_hands.Hands(max_num_hands=1, min_detection_confidence=0.7)
+
+# --- MENU ITEMS ---
+# Menyimpan informasi teks menu, koordinat (X, Y), dan area klik (hitbox)
+menu_items = {
+    "START": {"pos": (80, 280), "rect": None},
+    "PLAYLIST": {"pos": (80, 340), "rect": None},
+    "SETTINGS": {"pos": (80, 440), "rect": None},
+    "CREDITS": {"pos": (80, 490), "rect": None},
+    "EXIT GAME": {"pos": (80, 620), "rect": None}
+}
+
+# Membuat rect/hitbox interaktif untuk setiap teks
+for key, val in menu_items.items():
+    font_to_use = font_exit if key == "EXIT GAME" else font_menu
+    text_surface = font_to_use.render(key, True, WHITE)
+    text_rect = text_surface.get_rect(topleft=val["pos"])
+    # Melonggarkan hitbox agar lebih mudah disentuh/diklik
+    text_rect.inflate_ip(20, 10)
+    val["rect"] = text_rect
+
+def draw_menu(hovered_item):
+    # 1. Gambar Background
+    screen.blit(bg_image, (0, 0))
+    
+    # 2. Opsional: Overlay Kamera (Bila Anda ingin ada webcam samar/overlay)
+    # Anda bisa merender frame kamera di sudut kecil atau sebagai bayangan jika diinginkan.
+
+    # 3. Render Judul Game "YoNDtileS" (posisi kiri atas)
+    # Kami beri sedikit efek shadow hitam di belakangnya
+    shadow_title = font_title.render("YoNDtileS", True, (0, 0, 0))
+    title_text = font_title.render("YoNDtileS", True, WHITE)
+    screen.blit(shadow_title, (78, 98))
+    screen.blit(title_text, (80, 95))
+
+    # 4. Render Menu Items
+    for name, data in menu_items.items():
+        is_hovered = (name == hovered_item)
+        
+        # Aturan warna jika mouse/sensor menyorot menu
+        color = RED if (is_hovered and name == "EXIT GAME") else (GRAY if is_hovered else WHITE)
+        
+        # Pilihan font berdasarkan ukuran di Figma
+        font_to_use = font_exit if name == "EXIT GAME" else font_menu
+        
+        # Beri efek geser sedikit ke kanan jika disorot (hover effect)
+        offset_x = 10 if is_hovered else 0
+        
+        text_surface = font_to_use.render(name, True, color)
+        screen.blit(text_surface, (data["pos"][0] + offset_x, data["pos"][1]))
+
+# --- GAME LOOP ---
+running = True
+while running:
+    # A. Ambil & Proses Kamera (OpenCV + MediaPipe)
+    ret, frame = cap.read()
+    pointer_pos = None # Koordinat 'tangan' atau 'jari' jika digunakan sebagai mouse
+    
+    if ret:
+        # Flip frame agar seperti cermin
+        frame = cv2.flip(frame, 1)
+        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results = hands.process(rgb_frame)
+        
+        # Deteksi posisi telunjuk jika tangan terlihat
+        if results.multi_hand_landmarks:
+            for hand_landmarks in results.multi_hand_landmarks:
+                # Landmark 8 adalah ujung jari telunjuk
+                index_finger = hand_landmarks.landmark[8]
+                pointer_pos = (int(index_finger.x * SCREEN_WIDTH), int(index_finger.y * SCREEN_HEIGHT))
+                
+                # Sediakan lingkaran visual di layar untuk pointer jari
+                # (Akan di-render paling depan jika Anda mau mengaktifkannya)
+
+    # B. Cek Interaksi Input
+    mouse_pos = pygame.mouse.get_pos()
+    
+    # Gunakan pointer dari kamera jika terdeteksi, jika tidak gunakan mouse biasa
+    active_pointer = pointer_pos if pointer_pos else mouse_pos
+    
+    hovered_item = None
+    for name, data in menu_items.items():
+        if data["rect"].collidepoint(active_pointer):
+            hovered_item = name
+
+    # C. Event Handler
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+            
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if hovered_item == "START":
+                print("Memulai Game...")
+                # Pindah ke state/screen game Anda di sini
+            elif hovered_item == "PLAYLIST":
+                print("Membuka Playlist...")
+            elif hovered_item == "SETTINGS":
+                print("Membuka Settings...")
+            elif hovered_item == "CREDITS":
+                print("Menampilkan Credits...")
+            elif hovered_item == "EXIT GAME":
+                running = False
+
+    # D. Render Visual
+    draw_menu(hovered_item)
+    
+    # Render pointer deteksi jari jika menggunakan hand tracking
+    if pointer_pos:
+        pygame.draw.circle(screen, (0, 255, 0), pointer_pos, 15) # Lingkaran hijau penunjuk jari
+        pygame.draw.circle(screen, WHITE, pointer_pos, 5)
+
+    pygame.display.flip()
+    clock.tick(60)
+
+# Clean Up
+cap.release()
+cv2.destroyAllWindows()
+pygame.quit()
+sys.exit()

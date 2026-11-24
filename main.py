@@ -3,7 +3,7 @@ import cv2
 import mediapipe as mp
 import pygame
 import random
-
+#12
 
 #inisialisasi mp & webcam
 mp_hands = mp.solutions.hands
