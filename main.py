@@ -51,7 +51,7 @@ TILE_HEIGHT = 130
 
 # Kecepatan jatuh berbasis waktu (0.45 px/ms = 450 px/detik) agar stabil di semua FPS
 PIXELS_PER_MS = 0.45
-HIT_LINE_Y = 100  # Posisi garis target ketukan piano
+HIT_LINE_Y = 0  # Posisi garis target ketukan piano
 AUDIO_OFFSET_MS = 0  # Tekan [ atau ] saat main jika perlu menggeser ketukan +/- 10ms
 
 # Waktu tempuh tile dari luar layar atas sampai pusat tile tepat di HIT_LINE_Y
