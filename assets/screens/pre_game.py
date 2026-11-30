@@ -343,3 +343,5 @@ class PreGame:
 def pre_game_screen(screen, clock, cap=None, hands=None, mp_hands=None, mp_draw=None):
     """Fungsi praktis untuk dipanggil dari main.py."""
     return PreGame(screen).run(clock, cap, hands, mp_hands, mp_draw)
+
+#tes
