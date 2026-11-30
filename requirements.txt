@@ -1,0 +1,4 @@
+librosa<1
+mediapipe==0.10.21
+opencv-python
+pygame
