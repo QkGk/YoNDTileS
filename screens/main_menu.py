@@ -1,87 +1,99 @@
 import pygame
 
-WHITE = (255, 255, 255)
-GRAY = (150, 150, 150)
-RED = (255, 80, 80)
 
+class MainMenu:
+    def __init__(self, screen_width, screen_height):
+        self.width = screen_width
+        self.height = screen_height
 
-class MainMenuScreen:
-    def __init__(self, width, height):
-        self.width = width
-        self.height = height
+        # Warna teks & gradasi abu-abu (sesuai wireframe awal tanpa background gambar)
+        self.white = (255, 255, 255)
+        self.exit_color = (210, 210, 210)
+        self.hover_color = (0, 200, 255)
 
-        self.font_title = pygame.font.SysFont("Courier New", 72, bold=True)
-        self.font_menu = pygame.font.SysFont("Trebuchet MS", 42, bold=True)
-        self.font_exit = pygame.font.SysFont("Trebuchet MS", 28, bold=True)
+        # Font (otomatis fallback ke font default jika font sistem tidak tersedia)
+        self.font_title = pygame.font.SysFont("consolas", 72)
+        self.font_primary = pygame.font.SysFont("arial", 38, bold=True)
+        self.font_secondary = pygame.font.SysFont("arial", 22, bold=True)
+        self.font_exit = pygame.font.SysFont("arial", 20, bold=True)
 
-        try:
-            bg = pygame.image.load("bgMainMenu.jpg")
-            self.bg_image = pygame.transform.scale(bg, (width, height))
-        except FileNotFoundError:
-            self.bg_image = pygame.Surface((width, height))
-            self.bg_image.fill((10, 10, 25))
+        # Konfigurasi item menu: (action, label, posisi_x, posisi_y, font, warna_normal, sudut_miring)
+        menu_specs = [
+            ("START", "START", 40, 215, self.font_primary, self.white, 0),
+            ("PLAYLIST", "PLAYLIST", 40, 268, self.font_primary, self.white, 0),
+            ("SETTINGS", "SETTINGS", 40, 365, self.font_secondary, self.white, 0),
+            ("CREDITS", "CREDITS", 40, 402, self.font_secondary, self.white, 0),
+            ("EXIT", "EXIT GAME", 40, 520, self.font_exit, self.exit_color, 2.5),
+        ]
 
-        self.menu_items = {
-            "START": {"pos": (80, 280), "rect": None},
-            "PLAYLIST": {"pos": (80, 340), "rect": None},
-            "SETTINGS": {"pos": (80, 440), "rect": None},
-            "CREDITS": {"pos": (80, 490), "rect": None},
-            "EXIT GAME": {"pos": (80, 620), "rect": None},
-        }
+        self.menu_items = []
+        for action, label, x, y, font, color, angle in menu_specs:
+            surf = font.render(label, True, color)
+            if angle != 0:
+                surf = pygame.transform.rotozoom(surf, angle, 1.0)
+            rect = surf.get_rect(topleft=(x, y))
+            self.menu_items.append({
+                "action": action,
+                "label": label,
+                "x": x,
+                "y": y,
+                "font": font,
+                "color": color,
+                "angle": angle,
+                "rect": rect,
+            })
 
-        for key, val in self.menu_items.items():
-            font_to_use = self.font_exit if key == "EXIT GAME" else self.font_menu
-            text_surface = font_to_use.render(key, True, WHITE)
-            text_rect = text_surface.get_rect(topleft=val["pos"])
-            text_rect.inflate_ip(20, 10)
-            val["rect"] = text_rect
+        # Pre-render gradasi background agar ringan (60 FPS)
+        self.bg_surface = self._create_gradient_surface()
 
-        self.pointer_pos = None
-        self.hovered_item = None
+    def _create_gradient_surface(self):
+        """Membuat gradasi abu-abu horizontal (gelap di kiri, terang di kanan)."""
+        surface = pygame.Surface((self.width, self.height))
+        left_color = (52, 52, 52)
+        mid_color = (160, 160, 160)
+        right_color = (176, 176, 176)
+        transition_end = int(self.width * 0.30)
+
+        for x in range(self.width):
+            if x < transition_end:
+                ratio = x / transition_end
+                c1, c2 = left_color, mid_color
+            else:
+                ratio = (x - transition_end) / max(1, (self.width - transition_end))
+                c1, c2 = mid_color, right_color
+
+            r = int(c1[0] + (c2[0] - c1[0]) * ratio)
+            g = int(c1[1] + (c2[1] - c1[1]) * ratio)
+            b = int(c1[2] + (c2[2] - c1[2]) * ratio)
+            pygame.draw.line(surface, (r, g, b), (x, 0), (x, self.height))
+
+        return surface
 
     def handle_event(self, event):
+        """Mengembalikan nama aksi saat teks menu diklik."""
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.hovered_item == "START":
-                return ("GAMEPLAY", None)
-            elif self.hovered_item == "PLAYLIST":
-                return ("PLAYLIST", None)
-            elif self.hovered_item == "SETTINGS":
-                return ("SETTINGS", None)
-            elif self.hovered_item == "CREDITS":
-                return ("CREDITS", None)
-            elif self.hovered_item == "EXIT GAME":
-                return ("QUIT", None)
+            for item in self.menu_items:
+                if item["rect"].collidepoint(event.pos):
+                    return item["action"]
         return None
 
-    def update(self, hand_pos):
-        if hand_pos:
-            self.pointer_pos = (int(hand_pos[0] * self.width), int(hand_pos[1] * self.height))
-        else:
-            self.pointer_pos = None
+    def draw(self, surface):
+        # 1. Gambar background gradasi abu-abu
+        surface.blit(self.bg_surface, (0, 0))
 
-        active_pointer = self.pointer_pos if self.pointer_pos else pygame.mouse.get_pos()
+        # 2. Gambar judul kiri atas: YoNDtileS
+        title_surf = self.font_title.render("YoNDtileS", True, self.white)
+        surface.blit(title_surf, (40, 50))
 
-        self.hovered_item = None
-        for name, data in self.menu_items.items():
-            if data["rect"].collidepoint(active_pointer):
-                self.hovered_item = name
+        # 3. Gambar item menu + efek hover saat kursor diarahkan ke teks
+        mouse_pos = pygame.mouse.get_pos()
+        for item in self.menu_items:
+            is_hovered = item["rect"].collidepoint(mouse_pos)
+            color = self.hover_color if is_hovered else item["color"]
+            offset_x = 8 if is_hovered else 0
 
-    def draw(self, screen):
-        screen.blit(self.bg_image, (0, 0))
+            surf = item["font"].render(item["label"], True, color)
+            if item["angle"] != 0:
+                surf = pygame.transform.rotozoom(surf, item["angle"], 1.0)
 
-        shadow_title = self.font_title.render("YoNDtileS", True, (0, 0, 0))
-        title_text = self.font_title.render("YoNDtileS", True, WHITE)
-        screen.blit(shadow_title, (78, 98))
-        screen.blit(title_text, (80, 95))
-
-        for name, data in self.menu_items.items():
-            is_hovered = name == self.hovered_item
-            color = RED if (is_hovered and name == "EXIT GAME") else (GRAY if is_hovered else WHITE)
-            font_to_use = self.font_exit if name == "EXIT GAME" else self.font_menu
-            offset_x = 10 if is_hovered else 0
-            text_surface = font_to_use.render(name, True, color)
-            screen.blit(text_surface, (data["pos"][0] + offset_x, data["pos"][1]))
-
-        if self.pointer_pos:
-            pygame.draw.circle(screen, (0, 255, 0), self.pointer_pos, 15)
-            pygame.draw.circle(screen, WHITE, self.pointer_pos, 5)
+            surface.blit(surf, (item["x"] + offset_x, item["y"]))
