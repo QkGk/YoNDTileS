@@ -11,19 +11,19 @@ SOUNDS_DIR = os.path.join(BASE_DIR, "assets", "sounds")
 PLAYLIST = {
     "twinkle": {
         "title": "Twinkle Twinkle Little Star",
-        "audio": os.path.join(SOUNDS_DIR, "twinkle_star.mp3"),
+        "audio": os.path.join(SOUNDS_DIR, "twinkle_star_new.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_twinkle.json"),
         "min_gap_ms": 320,
     },
     "happy_birthday": {
         "title": "Happy Birthday",
-        "audio": os.path.join(SOUNDS_DIR, "happy_birthday.mp3"),
+        "audio": os.path.join(SOUNDS_DIR, "happy_birthday_new.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_happy_birthday.json"),
         "min_gap_ms": 280,
     },
     "river_flows": {
         "title": "River Flows in You",
-        "audio": os.path.join(SOUNDS_DIR, "river_flows.mp3"),
+        "audio": os.path.join(SOUNDS_DIR, "river_flows_new.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_river_flows.json"),
         "min_gap_ms": 300,
     },
