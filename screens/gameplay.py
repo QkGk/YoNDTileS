@@ -3,54 +3,57 @@ import musicConfig
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
-RED = (255, 0, 0)
+RED = (255, 65, 65)
 GRAY = (200, 200, 200)
-GREEN = (0, 200, 0)
+GREEN = (0, 210, 100)
 BLUE_LINE = (0, 180, 255)
 DARK_PANEL = (35, 45, 65)
 
+SCOREBOARD_WIDTH = 200
+GAME_AREA_WIDTH = 600
+COLUMN_WIDTH = GAME_AREA_WIDTH // 4
+TILE_WIDTH = 150
+TILE_HEIGHT = 130
+PIXELS_PER_MS = 0.45
+HIT_LINE_Y = 0
+LEAD_TIME_MS = int((HIT_LINE_Y + TILE_HEIGHT / 2) / PIXELS_PER_MS)
+
 
 class Tile:
-    def __init__(self, column, target_ms, game_area_x, column_width, tile_width, tile_height, hit_line_y, pixels_per_ms):
+    def __init__(self, column, target_ms):
         self.column = column
         self.target_ms = target_ms
-        self.x = game_area_x + column * column_width + (column_width - tile_width) // 2
-        self.y = -tile_height
-        self.width = tile_width
-        self.height = tile_height
-        self.hit_line_y = hit_line_y
-        self.pixels_per_ms = pixels_per_ms
+        self.x = SCOREBOARD_WIDTH + column * COLUMN_WIDTH + (COLUMN_WIDTH - TILE_WIDTH) // 2
+        self.y = -TILE_HEIGHT
+        self.width = TILE_WIDTH
+        self.height = TILE_HEIGHT
 
     def sync_position(self, song_time_ms):
         time_diff = self.target_ms - song_time_ms
-        self.y = int(self.hit_line_y - (self.height / 2) - (time_diff * self.pixels_per_ms))
+        self.y = int(HIT_LINE_Y - (self.height / 2) - (time_diff * PIXELS_PER_MS))
 
     def draw(self, surface):
         pygame.draw.rect(surface, BLACK, (self.x, self.y, self.width, self.height))
 
 
 class GameplayScreen:
-    def __init__(self, width, height):
-        self.width = width
-        self.height = height
-
-        self.game_area_width = 600
-        self.scoreboard_width = (width - self.game_area_width) // 2
-        self.column_width = self.game_area_width // 4
-
-        self.tile_width = 140
-        self.tile_height = 130
-        self.pixels_per_ms = 0.45
-        self.hit_line_y = int(height * 0.78)
+    def __init__(self, screen_width, screen_height):
+        self.width = screen_width
+        self.height = screen_height
         self.audio_offset_ms = 0
-        self.lead_time_ms = int((self.hit_line_y + self.tile_height / 2) / self.pixels_per_ms)
 
-        self.font = pygame.font.Font(None, 44)
-        self.font_small = pygame.font.Font(None, 28)
+        self.font = pygame.font.Font(None, 40)
+        self.font_small = pygame.font.Font(None, 26)
+        self.font_result_title = pygame.font.SysFont("arial", 46, bold=True)
+        self.font_result_sub = pygame.font.SysFont("arial", 24)
+        self.font_btn = pygame.font.SysFont("arial", 22, bold=True)
 
+        # State game
         self.selected_song_id = None
+        self.song_title = ""
         self.tiles = []
         self.beatmap = []
+        self.total_notes = 0
         self.score = 0
         self.game_over = False
         self.song_finished = False
@@ -58,15 +61,20 @@ class GameplayScreen:
         self.start_ticks = 0
         self.music_play_ticks = 0
 
-        self.hand_detected = False
-        self.finger_x = 0
-        self.finger_y = 0
+        # Tombol pada tampilan After-Game
+        center_x = self.width // 2
+        self.btn_retry = pygame.Rect(center_x - 230, 390, 145, 48)
+        self.btn_pregame = pygame.Rect(center_x - 72, 390, 145, 48)
+        self.btn_menu = pygame.Rect(center_x + 86, 390, 145, 48)
 
     def start_song(self, song_id):
-        self.selected_song_id = song_id
+        """Memulai atau me-restart lagu tertentu."""
         musicConfig.stop_music()
-        self.tiles = []
+        self.selected_song_id = song_id
+        self.song_title = musicConfig.PLAYLIST.get(song_id, {}).get("title", song_id)
         self.beatmap = musicConfig.load_beatmap(song_id)
+        self.total_notes = len(self.beatmap)
+        self.tiles = []
         self.score = 0
         self.game_over = False
         self.song_finished = False
@@ -75,31 +83,40 @@ class GameplayScreen:
         self.music_play_ticks = 0
 
     def handle_event(self, event):
+        """Mengembalikan aksi navigasi ('PRE_GAME', 'MAIN_MENU') atau None."""
+        is_after_game = self.game_over or self.song_finished
+
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_r and self.selected_song_id:
                 self.start_song(self.selected_song_id)
             elif event.key == pygame.K_ESCAPE:
                 musicConfig.stop_music()
-                return ("PLAYLIST", None)
+                return "PRE_GAME"
             elif event.key == pygame.K_LEFTBRACKET:
                 self.audio_offset_ms -= 10
             elif event.key == pygame.K_RIGHTBRACKET:
                 self.audio_offset_ms += 10
+
+        # Klik tombol saat After-Game muncul
+        if is_after_game and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.btn_retry.collidepoint(event.pos):
+                self.start_song(self.selected_song_id)
+            elif self.btn_pregame.collidepoint(event.pos):
+                musicConfig.stop_music()
+                return "PRE_GAME"
+            elif self.btn_menu.collidepoint(event.pos):
+                musicConfig.stop_music()
+                return "MAIN_MENU"
+
         return None
 
-    def update(self, hand_pos):
-        if hand_pos:
-            self.hand_detected = True
-            self.finger_x = int(hand_pos[0] * self.game_area_width) + self.scoreboard_width
-            self.finger_y = int(hand_pos[1] * self.height)
-        else:
-            self.hand_detected = False
-
+    def update(self, hand_detected, finger_x, finger_y):
+        """Update posisi tile, skor, serta deteksi menang/kalah."""
         if self.game_over or self.song_finished:
             return
 
         if not self.music_started:
-            song_time_ms = (pygame.time.get_ticks() - self.start_ticks) - self.lead_time_ms
+            song_time_ms = (pygame.time.get_ticks() - self.start_ticks) - LEAD_TIME_MS
             if song_time_ms >= 0:
                 musicConfig.start_music(self.selected_song_id, volume=0.8)
                 self.music_started = True
@@ -110,95 +127,121 @@ class GameplayScreen:
             song_time_ms = raw_ms - self.audio_offset_ms
 
         for note in self.beatmap:
-            if not note["spawned"] and song_time_ms >= note["time_ms"] - self.lead_time_ms:
-                self.tiles.append(
-                    Tile(
-                        note["column"],
-                        note["time_ms"],
-                        self.scoreboard_width,
-                        self.column_width,
-                        self.tile_width,
-                        self.tile_height,
-                        self.hit_line_y,
-                        self.pixels_per_ms,
-                    )
-                )
+            if not note["spawned"] and song_time_ms >= note["time_ms"] - LEAD_TIME_MS:
+                self.tiles.append(Tile(note["column"], note["time_ms"]))
                 note["spawned"] = True
 
+        # Cek jika lagu sudah selesai dan semua tile sudah habis -> MENANG
         if self.music_started and not pygame.mixer.music.get_busy() and len(self.tiles) == 0:
             self.song_finished = True
+            return
 
         for tile in self.tiles[:]:
             tile.sync_position(song_time_ms)
             tile_rect = pygame.Rect(tile.x, tile.y, tile.width, tile.height)
 
-            if self.hand_detected and tile_rect.collidepoint(self.finger_x, self.finger_y):
+            if hand_detected and tile_rect.collidepoint(finger_x, finger_y):
                 self.tiles.remove(tile)
                 self.score += 1
                 continue
 
+            # Cek jika tile lolos ke bawah layar -> KALAH
             if tile.y > self.height:
                 self.game_over = True
                 musicConfig.stop_music()
+                break
 
-    def draw(self, screen):
-        screen.fill(WHITE)
+    def _draw_after_game(self, surface):
+        """Tampilan After-Game (Results — Track Complete / Game Over) di dalam gameplay.py."""
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((15, 20, 32, 210))
+        surface.blit(overlay, (0, 0))
 
-        # Panel Kiri & Kanan
-        pygame.draw.rect(screen, DARK_PANEL, (0, 0, self.scoreboard_width, self.height))
+        # Kartu hasil di tengah layar
+        card_w, card_h = 520, 320
+        card_rect = pygame.Rect((self.width - card_w) // 2, (self.height - card_h) // 2, card_w, card_h)
+        pygame.draw.rect(surface, (32, 42, 62), card_rect, border_radius=16)
+
+        if self.song_finished:
+            border_col = GREEN
+            status_text = "TRACK COMPLETE!"
+        else:
+            border_col = RED
+            status_text = "GAME OVER"
+
+        pygame.draw.rect(surface, border_col, card_rect, width=3, border_radius=16)
+
+        # Judul hasil & nama lagu
+        title_surf = self.font_result_title.render(status_text, True, border_col)
+        song_surf = self.font_result_sub.render(self.song_title, True, GRAY)
+        surface.blit(title_surf, (card_rect.centerx - title_surf.get_width() // 2, card_rect.y + 30))
+        surface.blit(song_surf, (card_rect.centerx - song_surf.get_width() // 2, card_rect.y + 88))
+
+        # Skor & Akurasi
+        accuracy = int((self.score / self.total_notes) * 100) if self.total_notes > 0 else 0
+        score_surf = self.font_result_sub.render(f"Score : {self.score} / {self.total_notes} Tiles", True, WHITE)
+        acc_surf = self.font_result_sub.render(f"Accuracy : {accuracy}%", True, (0, 200, 255))
+        surface.blit(score_surf, (card_rect.centerx - score_surf.get_width() // 2, card_rect.y + 145))
+        surface.blit(acc_surf, (card_rect.centerx - acc_surf.get_width() // 2, card_rect.y + 182))
+
+        # Tombol navigasi After-Game
+        mouse_pos = pygame.mouse.get_pos()
+        buttons = [
+            (self.btn_retry, "MAIN LAGI", (0, 175, 90), (20, 205, 110)),
+            (self.btn_pregame, "PILIH LAGU", (0, 140, 205), (20, 170, 235)),
+            (self.btn_menu, "MAIN MENU", (80, 90, 110), (105, 118, 142)),
+        ]
+
+        for rect, label, col, hover_col in buttons:
+            draw_col = hover_col if rect.collidepoint(mouse_pos) else col
+            pygame.draw.rect(surface, draw_col, rect, border_radius=10)
+            txt = self.font_btn.render(label, True, WHITE)
+            surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
+
+    def draw(self, surface, hand_detected, finger_x, finger_y):
+        surface.fill(WHITE)
+
+        # Panel kiri & kanan
+        pygame.draw.rect(surface, DARK_PANEL, (0, 0, SCOREBOARD_WIDTH, self.height))
         pygame.draw.rect(
-            screen,
+            surface,
             DARK_PANEL,
-            (
-                self.scoreboard_width + self.game_area_width,
-                0,
-                self.width - self.scoreboard_width - self.game_area_width,
-                self.height,
-            ),
+            (SCOREBOARD_WIDTH + GAME_AREA_WIDTH, 0, self.width - SCOREBOARD_WIDTH - GAME_AREA_WIDTH, self.height),
         )
+        pygame.draw.line(surface, BLACK, (SCOREBOARD_WIDTH, 0), (SCOREBOARD_WIDTH, self.height), 3)
 
-        # Garis Pembatas Kolom & Hit Line
-        pygame.draw.line(screen, BLACK, (self.scoreboard_width, 0), (self.scoreboard_width, self.height), 3)
+        # Garis pemisah 4 kolom & hit line
         for i in range(1, 4):
-            x = self.scoreboard_width + i * self.column_width
-            pygame.draw.line(screen, GRAY, (x, 0), (x, self.height), 2)
+            x = SCOREBOARD_WIDTH + i * COLUMN_WIDTH
+            pygame.draw.line(surface, GRAY, (x, 0), (x, self.height), 2)
 
         pygame.draw.line(
-            screen,
+            surface,
             BLUE_LINE,
-            (self.scoreboard_width, self.hit_line_y),
-            (self.scoreboard_width + self.game_area_width, self.hit_line_y),
+            (SCOREBOARD_WIDTH, HIT_LINE_Y),
+            (SCOREBOARD_WIDTH + GAME_AREA_WIDTH, HIT_LINE_Y),
             3,
         )
 
-        # Gambar Tile
+        # Gambar tiles
         for tile in self.tiles:
-            tile.draw(screen)
+            tile.draw(surface)
 
-        # Indikator Jari
-        if self.hand_detected:
-            pygame.draw.circle(screen, RED, (self.finger_x, self.finger_y), 15)
+        # Titik jari telunjuk
+        if hand_detected:
+            pygame.draw.circle(surface, RED, (finger_x, finger_y), 15)
 
-        # Scoreboard
+        # Info skor di panel kiri
         score_label = self.font.render("SCORE", True, WHITE)
         score_text = self.font.render(str(self.score), True, GREEN)
         hint_r = self.font_small.render("R : Restart", True, GRAY)
-        hint_esc = self.font_small.render("ESC : Playlist", True, GRAY)
+        hint_esc = self.font_small.render("ESC : Pre-Game", True, GRAY)
 
-        screen.blit(score_label, (60, 100))
-        screen.blit(score_text, (95, 150))
-        screen.blit(hint_r, (40, 240))
-        screen.blit(hint_esc, (40, 275))
+        surface.blit(score_label, (55, 100))
+        surface.blit(score_text, (85, 150))
+        surface.blit(hint_r, (35, 240))
+        surface.blit(hint_esc, (35, 270))
 
-        # Status Game Over / Selesai
-        center_x = self.scoreboard_width + self.game_area_width // 2
-        if self.game_over:
-            game_over_text = self.font.render("GAME OVER", True, RED)
-            restart_text = self.font_small.render("Tekan R untuk Restart | ESC untuk Playlist", True, BLACK)
-            screen.blit(game_over_text, (center_x - game_over_text.get_width() // 2, self.height // 2 - 20))
-            screen.blit(restart_text, (center_x - restart_text.get_width() // 2, self.height // 2 + 30))
-        elif self.song_finished:
-            finish_text = self.font.render("SELESAI!", True, GREEN)
-            restart_text = self.font_small.render("Tekan R untuk Main Lagi | ESC untuk Playlist", True, BLACK)
-            screen.blit(finish_text, (center_x - finish_text.get_width() // 2, self.height // 2 - 20))
-            screen.blit(restart_text, (center_x - restart_text.get_width() // 2, self.height // 2 + 30))
+        # Tampilkan layar After-Game jika menang atau kalah
+        if self.game_over or self.song_finished:
+            self._draw_after_game(surface)

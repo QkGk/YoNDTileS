@@ -7,7 +7,6 @@ import pygame
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SOUNDS_DIR = os.path.join(BASE_DIR, "assets", "sounds")
 
-# daftar playlist lagu 
 PLAYLIST = {
     "twinkle": {
         "title": "Twinkle Twinkle Little Star",
@@ -31,16 +30,35 @@ PLAYLIST = {
 
 
 def get_playlist():
-    """Mengembalikan daftar lagu yang file audionya tersedia di folder assets/sounds."""
+    """Mengembalikan daftar lagu terdaftar yang file audionya ada di assets/sounds."""
     return [
-        {"id": song_id, "title": info["title"]}
+        {"id": song_id, "title": info["title"], "audio": info["audio"]}
         for song_id, info in PLAYLIST.items()
         if os.path.exists(info["audio"])
     ]
 
 
+def get_all_sounds():
+    """Mengambil semua file audio (.mp3, .wav, .ogg) dari folder assets/sounds untuk Playlist."""
+    if not os.path.exists(SOUNDS_DIR):
+        return []
+
+    known_files = {os.path.basename(info["audio"]): info["title"] for info in PLAYLIST.values()}
+    tracks = []
+
+    for filename in sorted(os.listdir(SOUNDS_DIR)):
+        if filename.lower().endswith((".mp3", ".wav", ".ogg")):
+            full_path = os.path.join(SOUNDS_DIR, filename)
+            title = known_files.get(filename, os.path.splitext(filename)[0].replace("_", " ").title())
+            tracks.append({
+                "filename": filename,
+                "title": title,
+                "path": full_path,
+            })
+    return tracks
+
+
 def buat_beatmap(song_id):
-    """Membuat file beatmap.json khusus untuk song_id tertentu."""
     if song_id not in PLAYLIST:
         raise KeyError(f"ID lagu '{song_id}' tidak terdaftar di PLAYLIST.")
 
@@ -53,12 +71,7 @@ def buat_beatmap(song_id):
         raise FileNotFoundError(f"File audio tidak ditemukan: {audio_path}")
 
     y, sr = librosa.load(audio_path, sr=None)
-    onset_times = librosa.onset.onset_detect(
-        y=y,
-        sr=sr,
-        units="time",
-        backtrack=True,
-    )
+    onset_times = librosa.onset.onset_detect(y=y, sr=sr, units="time", backtrack=True)
 
     beatmap = []
     last_time_ms = -min_gap_ms
@@ -86,7 +99,6 @@ def buat_beatmap(song_id):
 
 
 def load_beatmap(song_id):
-    """Memuat beatmap sesuai lagu yang dipilih pemain."""
     if song_id not in PLAYLIST:
         raise KeyError(f"ID lagu '{song_id}' tidak terdaftar di PLAYLIST.")
 
@@ -105,11 +117,15 @@ def load_beatmap(song_id):
 
 
 def start_music(song_id, volume=0.8):
-    """Memutar file MP3 sesuai lagu yang dipilih."""
     if song_id not in PLAYLIST:
         raise KeyError(f"ID lagu '{song_id}' tidak terdaftar di PLAYLIST.")
 
     audio_path = PLAYLIST[song_id]["audio"]
+    play_audio_file(audio_path, volume)
+
+
+def play_audio_file(audio_path, volume=0.8):
+    """Memutar file audio langsung berdasarkan path (digunakan di Playlist)."""
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"File audio tidak ditemukan: {audio_path}")
 
@@ -124,12 +140,3 @@ def stop_music():
 
 def get_music_pos_ms():
     return pygame.mixer.music.get_pos()
-
-
-if __name__ == "__main__":
-    for song_id, info in PLAYLIST.items():
-        if os.path.exists(info["audio"]):
-            data = buat_beatmap(song_id)
-            print(f"[{info['title']}] Selesai! Total tile: {len(data)} -> {info['beatmap']}")
-        else:
-            print(f"[{info['title']}] Dilewati (file tidak ada: {info['audio']})")
