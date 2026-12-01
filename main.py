@@ -1,17 +1,7 @@
 import cv2
 import mediapipe as mp
 import pygame
-<<<<<<< HEAD
 import random
-#12
-=======
-
-# Inisialisasi audio stereo sebelum pygame.init() agar MP3 terbaca lancar
-pygame.mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=2048)
-pygame.init()
->>>>>>> 068612cd3d40bbb5eb51f0486746156aadb6e69b
-
-
 import musicConfig
 
 pygame.init()
@@ -26,10 +16,8 @@ hands = mp_hands.Hands(
 
 cap = cv2.VideoCapture(0)
 
-# ==========================================
-# VARIABEL GAME
-# ==========================================
-pygame.display.set_caption("ProjectPianoo")
+#VARIABEL GAME
+pygame.display.set_caption("YoNDTileS")
 SCREEN_WIDTH = 1000
 SCREEN_HEIGHT = 600
 SCOREBOARD_WIDTH = 200
@@ -48,9 +36,7 @@ DARK_PANEL = (35, 45, 65)
 font = pygame.font.Font(None, 40)
 font_small = pygame.font.Font(None, 26)
 
-# ==========================================
-# TILE & SINKRONISASI BEAT
-# ==========================================
+#TILES
 COLUMN_WIDTH = GAME_AREA_WIDTH // 4
 TILE_WIDTH = 150
 TILE_HEIGHT = 130
@@ -85,9 +71,7 @@ def reset_game(song_id):
     return [], bm, 0, False, False, False, start_ticks, 0
 
 
-# ==========================================
-# STATE AWAL: HALAMAN PLAYLIST
-# ==========================================
+#Awal
 daftar_lagu = musicConfig.get_playlist()
 selected_song_id = daftar_lagu[0]["id"] if daftar_lagu else None
 playlist_buttons = []
@@ -105,9 +89,7 @@ tiles, beatmap, score, game_over, song_finished, music_started, start_ticks, mus
 )
 running = True
 
-# ==========================================
 # GAME LOOP
-# ==========================================
 while running:
     success, frame = cap.read()
     if not success:
@@ -159,9 +141,7 @@ while running:
 
     screen.fill(WHITE)
 
-    # ==========================================
-    # TAMPILAN 1: HALAMAN PILIH LAGU (PLAYLIST)
-    # ==========================================
+#Tampilan playlist
     if game_state == "PLAYLIST":
         judul = font.render("PILIH LAGU PIANO", True, BLACK)
         subjudul = font_small.render("Klik judul lagu untuk mulai bermain", True, (100, 100, 100))
@@ -186,9 +166,8 @@ while running:
             )
             playlist_buttons.append((lagu["id"], btn_rect))
 
-    # ==========================================
-    # TAMPILAN 2: HALAMAN BERMAIN (PLAYING)
-    # ==========================================
+
+    #Tampilan Game
     elif game_state == "PLAYING":
         pygame.draw.rect(screen, DARK_PANEL, (0, 0, SCOREBOARD_WIDTH, SCREEN_HEIGHT))
         pygame.draw.rect(
