@@ -7,10 +7,7 @@ import pygame
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SOUNDS_DIR = os.path.join(BASE_DIR, "assets", "sounds")
 
-# ==========================================
-# DAFTAR PLAYLIST LAGU
-# Tambahkan lagu baru cukup dengan menambah entri baru di dictionary ini
-# ==========================================
+# daftar playlist lagu 
 PLAYLIST = {
     "twinkle": {
         "title": "Twinkle Twinkle Little Star",
@@ -130,7 +127,6 @@ def get_music_pos_ms():
 
 
 if __name__ == "__main__":
-    # Jalankan file ini sekali di terminal untuk men-generate semua beatmap di PLAYLIST
     for song_id, info in PLAYLIST.items():
         if os.path.exists(info["audio"]):
             data = buat_beatmap(song_id)

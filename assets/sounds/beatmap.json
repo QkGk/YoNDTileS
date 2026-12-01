@@ -2,18 +2,27 @@
   {
     "time_ms": 8940,
     "column": 1,
+<<<<<<< HEAD
+=======
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 9694,
     "column": 0,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 9694,
+    "column": 2,
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 10437,
-    "column": 2,
+    "column": 1,
     "spawned": false,
     "hit": false
   },
@@ -25,6 +34,9 @@
   },
   {
     "time_ms": 11947,
+<<<<<<< HEAD
+    "column": 2,
+=======
     "column": 3,
     "spawned": false,
     "hit": false
@@ -44,34 +56,71 @@
   {
     "time_ms": 14942,
     "column": 1,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+<<<<<<< HEAD
+    "time_ms": 12690,
+    "column": 3,
+=======
+    "time_ms": 15685,
+    "column": 2,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 13410,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 14942,
+    "column": 3,
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 15685,
-    "column": 2,
+    "column": 0,
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 16428,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 17194,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 17926,
+    "time_ms": 17194,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
+    "time_ms": 17926,
+<<<<<<< HEAD
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 18657,
+=======
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+<<<<<<< HEAD
+    "time_ms": 19412,
+    "column": 2,
+=======
     "time_ms": 18657,
     "column": 3,
     "spawned": false,
@@ -80,11 +129,14 @@
   {
     "time_ms": 19412,
     "column": 1,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 20944,
+<<<<<<< HEAD
+=======
     "column": 2,
     "spawned": false,
     "hit": false
@@ -97,19 +149,36 @@
   },
   {
     "time_ms": 22407,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 23174,
+    "time_ms": 21687,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 22407,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
+    "time_ms": 23174,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
     "time_ms": 23917,
+<<<<<<< HEAD
+    "column": 0,
+=======
     "column": 1,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
@@ -121,7 +190,11 @@
   },
   {
     "time_ms": 25437,
+<<<<<<< HEAD
+    "column": 0,
+=======
     "column": 3,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
@@ -139,13 +212,32 @@
   },
   {
     "time_ms": 28410,
+<<<<<<< HEAD
+    "column": 2,
+=======
     "column": 0,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 29164,
     "column": 3,
+<<<<<<< HEAD
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 29942,
+    "column": 1,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 30674,
+    "column": 0,
+=======
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
@@ -175,6 +267,9 @@
   },
   {
     "time_ms": 33634,
+<<<<<<< HEAD
+    "column": 3,
+=======
     "column": 0,
     "spawned": false,
     "hit": false
@@ -188,18 +283,41 @@
   {
     "time_ms": 35190,
     "column": 0,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
+<<<<<<< HEAD
+    "time_ms": 34447,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 35190,
+    "column": 2,
+=======
     "time_ms": 35944,
     "column": 1,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+<<<<<<< HEAD
+    "time_ms": 35944,
+    "column": 1,
+=======
+    "time_ms": 36688,
+    "column": 3,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 36688,
-    "column": 3,
+    "column": 0,
     "spawned": false,
     "hit": false
   },
@@ -211,12 +329,21 @@
   },
   {
     "time_ms": 38951,
-    "column": 0,
+    "column": 1,
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 39683,
+<<<<<<< HEAD
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 40449,
+=======
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "column": 1,
     "spawned": false,
     "hit": false
@@ -241,6 +368,9 @@
   },
   {
     "time_ms": 42678,
+<<<<<<< HEAD
+    "column": 1,
+=======
     "column": 0,
     "spawned": false,
     "hit": false
@@ -260,35 +390,64 @@
   {
     "time_ms": 45662,
     "column": 3,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 46428,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 47195,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 47938,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 48692,
+    "time_ms": 43433,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
+    "time_ms": 44942,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 45662,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 46428,
+    "column": 1,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 47195,
+<<<<<<< HEAD
+    "column": 0,
+=======
+    "column": 1,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 47938,
+<<<<<<< HEAD
+    "column": 3,
+=======
+    "column": 2,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 48692,
+    "column": 1,
+    "spawned": false,
+    "hit": false
+  },
+  {
     "time_ms": 49389,
+<<<<<<< HEAD
+=======
     "column": 2,
     "spawned": false,
     "hit": false
@@ -301,13 +460,30 @@
   },
   {
     "time_ms": 51688,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 52431,
+    "time_ms": 50933,
+    "column": 1,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 51688,
     "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 52431,
+<<<<<<< HEAD
+    "column": 3,
+=======
+    "column": 0,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
@@ -325,13 +501,26 @@
   },
   {
     "time_ms": 54695,
+<<<<<<< HEAD
+    "column": 0,
+=======
     "column": 2,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 55438,
     "column": 1,
+<<<<<<< HEAD
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 56947,
+    "column": 2,
+=======
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
@@ -348,12 +537,26 @@
     "hit": false
   },
   {
-    "time_ms": 58445,
-    "column": 3,
+<<<<<<< HEAD
+    "time_ms": 59199,
+    "column": 2,
     "spawned": false,
     "hit": false
   },
   {
+    "time_ms": 59942,
+    "column": 1,
+=======
+    "time_ms": 58445,
+    "column": 3,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+<<<<<<< HEAD
+    "time_ms": 60697,
+=======
     "time_ms": 59199,
     "column": 0,
     "spawned": false,
@@ -373,7 +576,19 @@
   },
   {
     "time_ms": 61440,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+<<<<<<< HEAD
+    "time_ms": 61440,
+    "column": 2,
+=======
+    "time_ms": 62938,
+    "column": 1,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
@@ -398,6 +613,8 @@
   {
     "time_ms": 65190,
     "column": 0,
+<<<<<<< HEAD
+=======
     "spawned": false,
     "hit": false
   },
@@ -410,12 +627,25 @@
   {
     "time_ms": 66688,
     "column": 1,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 65921,
+    "column": 1,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 66688,
+    "column": 3,
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 67442,
-    "column": 3,
+    "column": 1,
     "spawned": false,
     "hit": false
   },
@@ -427,19 +657,33 @@
   },
   {
     "time_ms": 69695,
+<<<<<<< HEAD
+    "column": 3,
+=======
     "column": 2,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 70438,
-    "column": 3,
+    "column": 0,
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 71192,
+<<<<<<< HEAD
+    "column": 1,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 71924,
+    "column": 3,
+=======
     "column": 0,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
@@ -451,7 +695,11 @@
   },
   {
     "time_ms": 72655,
+<<<<<<< HEAD
+    "column": 0,
+=======
     "column": 2,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
@@ -475,53 +723,77 @@
   },
   {
     "time_ms": 76440,
-    "column": 0,
+    "column": 2,
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 77183,
+<<<<<<< HEAD
+    "column": 0,
+=======
     "column": 2,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 77926,
+<<<<<<< HEAD
+    "column": 1,
+=======
     "column": 3,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 78681,
-    "column": 1,
+    "column": 0,
     "spawned": false,
     "hit": false
   },
   {
     "time_ms": 79435,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 80945,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
+    "time_ms": 80945,
+<<<<<<< HEAD
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
     "time_ms": 81688,
+=======
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+<<<<<<< HEAD
+    "time_ms": 82431,
+=======
+    "time_ms": 81688,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
+<<<<<<< HEAD
+=======
     "time_ms": 82431,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "time_ms": 83185,
     "column": 0,
     "spawned": false,
@@ -529,23 +801,56 @@
   },
   {
     "time_ms": 83894,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 84695,
+<<<<<<< HEAD
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
+    "time_ms": 84695,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
     "time_ms": 85438,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 86936,
+=======
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
+<<<<<<< HEAD
+    "time_ms": 87679,
+    "column": 0,
+=======
+    "time_ms": 84695,
+    "column": 2,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "spawned": false,
+    "hit": false
+  },
+  {
+<<<<<<< HEAD
+    "time_ms": 88422,
+=======
+    "time_ms": 85438,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
+    "column": 1,
+    "spawned": false,
+    "hit": false
+  },
+  {
+<<<<<<< HEAD
+    "time_ms": 89199,
+=======
     "time_ms": 86936,
     "column": 3,
     "spawned": false,
@@ -577,11 +882,27 @@
   },
   {
     "time_ms": 90697,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
+<<<<<<< HEAD
+    "time_ms": 89942,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 90697,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+=======
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "time_ms": 91440,
     "column": 1,
     "spawned": false,
@@ -589,7 +910,11 @@
   },
   {
     "time_ms": 92938,
+<<<<<<< HEAD
+    "column": 2,
+=======
     "column": 3,
+>>>>>>> 5ea06a9c69a4180062e191a016c3df8ba7430183
     "spawned": false,
     "hit": false
   }
