@@ -1,7 +1,7 @@
 import cv2
 import mediapipe as mp
 import pygame
-import musicConfig
+import core.musicConfig as musicConfig
 
 from screens.main_menu import MainMenu
 from screens.pre_game import PreGameScreen

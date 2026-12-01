@@ -4,7 +4,8 @@ import random
 import librosa
 import pygame
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Naik 2 tingkat dari core/musicConfig.py menuju root ProjectPianoo/
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOUNDS_DIR = os.path.join(BASE_DIR, "assets", "sounds")
 
 PLAYLIST = {

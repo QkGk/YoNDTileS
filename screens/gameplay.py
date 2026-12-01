@@ -1,5 +1,5 @@
 import pygame
-import musicConfig
+import core.musicConfig as musicConfig
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
