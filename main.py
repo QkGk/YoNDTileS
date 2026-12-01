@@ -1,15 +1,11 @@
 import cv2
 import mediapipe as mp
 import pygame
-<<<<<<< HEAD
-import random
-#12
-=======
+import librosa
 
 # Inisialisasi audio stereo sebelum pygame.init() agar MP3 terbaca lancar
 pygame.mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=2048)
 pygame.init()
->>>>>>> 068612cd3d40bbb5eb51f0486746156aadb6e69b
 
 
 import musicConfig
