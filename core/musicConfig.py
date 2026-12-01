@@ -2,6 +2,7 @@ import json
 import os
 import random
 import librosa
+import numpy as np
 import pygame
 
 # Naik 2 tingkat dari core/musicConfig.py menuju root ProjectPianoo/
@@ -12,20 +13,26 @@ PLAYLIST = {
     "happy_birthday": {
         "title": "Happy Birthday",
         "artist": "Traditional",
-        "audio": "assets/sounds/happy_birthday_new.mp3",
-        "beatmap": "assets/sounds/beatmap_happy_birthday.json",
+        "audio": os.path.join(SOUNDS_DIR, "happy_birthday_new.mp3"),
+        "beatmap": os.path.join(SOUNDS_DIR, "beatmap_happy_birthday.json"),
+        "min_gap_ms": 500,   # Jarak minimal antar tile (lebih renggang)
+        "onset_delta": 0.12, # Ambang sensitivitas (makin besar = makin sedikit tile)
     },
     "river_flows": {
         "title": "River Flows in You",
         "artist": "Yiruma",
-        "audio": "assets/sounds/river_flows_new.mp3",
-        "beatmap": "assets/sounds/beatmap_river_flows.json",
+        "audio": os.path.join(SOUNDS_DIR, "river_flows_new.mp3"),
+        "beatmap": os.path.join(SOUNDS_DIR, "beatmap_river_flows.json"),
+        "min_gap_ms": 480,   # Menyaring arpeggio cepat agar ambil melodi utama saja
+        "onset_delta": 0.16,
     },
     "twinkle_star": {
         "title": "Twinkle Twinkle Little Star",
         "artist": "Traditional",
-        "audio": "assets/sounds/twinkle_star_new.mp3",
-        "beatmap": "assets/sounds/beatmap_twinkle.json",
+        "audio": os.path.join(SOUNDS_DIR, "twinkle_star_new.mp3"),
+        "beatmap": os.path.join(SOUNDS_DIR, "beatmap_twinkle.json"),
+        "min_gap_ms": 520,
+        "onset_delta": 0.12,
     },
 }
 
@@ -66,13 +73,25 @@ def buat_beatmap(song_id):
     song = PLAYLIST[song_id]
     audio_path = song["audio"]
     output_json = song["beatmap"]
-    min_gap_ms = song.get("min_gap_ms", 320)
+    min_gap_ms = song.get("min_gap_ms", 300)
+    onset_delta = song.get("onset_delta", 0.05)
 
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"File audio tidak ditemukan: {audio_path}")
 
     y, sr = librosa.load(audio_path, sr=None)
-    onset_times = librosa.onset.onset_detect(y=y, sr=sr, units="time", backtrack=True)
+
+    # Hitung amplop energi ketukan (onset strength) untuk memfilter not lemah
+    onset_env = librosa.onset.onset_strength(y=y, sr=sr)
+    onset_frames = librosa.onset.onset_detect(
+        onset_envelope=onset_env,
+        sr=sr,
+        units="frames",
+        backtrack=True,
+        delta=onset_delta,  # Hanya mendeteksi ketukan piano yang cukup tegas
+        wait=int(sr / 512 * (min_gap_ms / 1000.0)),
+    )
+    onset_times = librosa.frames_to_time(onset_frames, sr=sr)
 
     beatmap = []
     last_time_ms = -min_gap_ms
@@ -141,3 +160,12 @@ def stop_music():
 
 def get_music_pos_ms():
     return pygame.mixer.music.get_pos()
+
+
+if __name__ == "__main__":
+    for sid in PLAYLIST:
+        if os.path.exists(PLAYLIST[sid]["audio"]):
+            bm = buat_beatmap(sid)
+            print(f"[{sid}] Berhasil dibuat -> Total tile: {len(bm)}")
+        else:
+            print(f"[{sid}] File audio tidak ditemukan: {PLAYLIST[sid]['audio']}")

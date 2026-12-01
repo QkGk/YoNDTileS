@@ -17,6 +17,7 @@ TILE_HEIGHT = 130
 PIXELS_PER_MS = 0.45
 HIT_LINE_Y = 0
 LEAD_TIME_MS = int((HIT_LINE_Y + TILE_HEIGHT / 2) / PIXELS_PER_MS)
+COUNTDOWN_MS = 3000  # Timer 3 detik sebelum mulai
 
 
 class Tile:
@@ -44,6 +45,7 @@ class GameplayScreen:
 
         self.font = pygame.font.Font(None, 40)
         self.font_small = pygame.font.Font(None, 26)
+        self.font_countdown = pygame.font.SysFont("arial", 110, bold=True)
         self.font_result_title = pygame.font.SysFont("arial", 46, bold=True)
         self.font_result_sub = pygame.font.SysFont("arial", 24)
         self.font_btn = pygame.font.SysFont("arial", 22, bold=True)
@@ -60,6 +62,7 @@ class GameplayScreen:
         self.music_started = False
         self.start_ticks = 0
         self.music_play_ticks = 0
+        self.countdown_value = 0
 
         # Tombol pada tampilan After-Game
         center_x = self.width // 2
@@ -68,7 +71,7 @@ class GameplayScreen:
         self.btn_menu = pygame.Rect(center_x + 86, 390, 145, 48)
 
     def start_song(self, song_id):
-        """Memulai atau me-restart lagu tertentu."""
+        """Memulai atau me-restart lagu tertentu dengan timer hitung mundur 3 detik."""
         musicConfig.stop_music()
         self.selected_song_id = song_id
         self.song_title = musicConfig.PLAYLIST.get(song_id, {}).get("title", song_id)
@@ -81,6 +84,7 @@ class GameplayScreen:
         self.music_started = False
         self.start_ticks = pygame.time.get_ticks()
         self.music_play_ticks = 0
+        self.countdown_value = 3
 
     def handle_event(self, event):
         """Mengembalikan aksi navigasi ('PRE_GAME', 'MAIN_MENU') atau None."""
@@ -111,12 +115,22 @@ class GameplayScreen:
         return None
 
     def update(self, hand_detected, finger_x, finger_y):
-        """Update posisi tile, skor, serta deteksi menang/kalah."""
+        """Update timer 3 detik, posisi tile, skor, serta deteksi menang/kalah."""
         if self.game_over or self.song_finished:
             return
 
+        elapsed_ms = pygame.time.get_ticks() - self.start_ticks
+
+        # Fase hitung mundur 3 detik sebelum musik & spawn dimulai
+        if elapsed_ms < COUNTDOWN_MS:
+            remaining_ms = COUNTDOWN_MS - elapsed_ms
+            self.countdown_value = (remaining_ms // 1000) + 1
+            return
+        else:
+            self.countdown_value = 0
+
         if not self.music_started:
-            song_time_ms = (pygame.time.get_ticks() - self.start_ticks) - LEAD_TIME_MS
+            song_time_ms = (elapsed_ms - COUNTDOWN_MS) - LEAD_TIME_MS
             if song_time_ms >= 0:
                 musicConfig.start_music(self.selected_song_id, volume=0.8)
                 self.music_started = True
@@ -150,6 +164,24 @@ class GameplayScreen:
                 self.game_over = True
                 musicConfig.stop_music()
                 break
+
+    def _draw_countdown(self, surface):
+        """Menampilkan angka hitung mundur 3-2-1 di tengah area permainan."""
+        center_x = SCOREBOARD_WIDTH + GAME_AREA_WIDTH // 2
+        center_y = self.height // 2
+
+        # Lingkaran latar belakang angka
+        pygame.draw.circle(surface, DARK_PANEL, (center_x, center_y), 75)
+        pygame.draw.circle(surface, BLUE_LINE, (center_x, center_y), 75, width=4)
+
+        count_surf = self.font_countdown.render(str(self.countdown_value), True, WHITE)
+        surface.blit(
+            count_surf,
+            (center_x - count_surf.get_width() // 2, center_y - count_surf.get_height() // 2),
+        )
+
+        ready_surf = self.font_result_sub.render("Bersiap...", True, DARK_PANEL)
+        surface.blit(ready_surf, (center_x - ready_surf.get_width() // 2, center_y + 92))
 
     def _draw_after_game(self, surface):
         """Tampilan After-Game (Results — Track Complete / Game Over) di dalam gameplay.py."""
@@ -226,6 +258,10 @@ class GameplayScreen:
         # Gambar tiles
         for tile in self.tiles:
             tile.draw(surface)
+
+        # Tampilkan hitung mundur 3-2-1 jika masih dalam masa tunggu
+        if self.countdown_value > 0:
+            self._draw_countdown(surface)
 
         # Titik jari telunjuk
         if hand_detected:
