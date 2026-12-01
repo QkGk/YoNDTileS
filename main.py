@@ -29,6 +29,12 @@ SCREEN_HEIGHT = 600
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 clock = pygame.time.Clock()
 
+# Ukuran & Posisi Webcam di Pojok Kanan Atas
+CAM_WIDTH = 180
+CAM_HEIGHT = 135
+CAM_X = SCREEN_WIDTH - CAM_WIDTH - 10  # 810 (pas di area kanan layar)
+CAM_Y = 10
+
 # Inisialisasi semua screen
 main_menu = MainMenu(SCREEN_WIDTH, SCREEN_HEIGHT)
 pre_game = PreGameScreen(SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -60,9 +66,16 @@ while running:
             hand_detected = True
             mp_draw.draw_landmarks(frame, hand_landmarks, mp_hands.HAND_CONNECTIONS)
 
+    # Konversi frame OpenCV ke Pygame Surface (dilakukan setelah draw_landmarks agar titik tangan ikut tampil)
+    cam_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    cam_resized = cv2.resize(cam_rgb, (CAM_WIDTH, CAM_HEIGHT))
+    cam_surface = pygame.surfarray.make_surface(cam_resized.swapaxes(0, 1))
+
     # Event Handler berdasarkan state aktif
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
+            running = False
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_q:
             running = False
 
         elif game_state == "MAIN_MENU":
@@ -126,15 +139,20 @@ while running:
     elif game_state == "CREDITS":
         credits_screen.draw(screen)
 
+    # Gambar bingkai & tampilan webcam di pojok kanan atas (berlaku untuk semua layar)
+    border_color = (0, 220, 120) if hand_detected else (0, 180, 255)
+    pygame.draw.rect(
+        screen,
+        border_color,
+        (CAM_X - 2, CAM_Y - 2, CAM_WIDTH + 4, CAM_HEIGHT + 4),
+        border_radius=4,
+    )
+    screen.blit(cam_surface, (CAM_X, CAM_Y))
+
     pygame.display.flip()
     clock.tick(60)
-
-    cv2.imshow("Webcam Hand Tracking", frame)
-    if cv2.waitKey(1) & 0xFF == ord("q"):
-        break
 
 musicConfig.stop_music()
 cap.release()
 hands.close()
-cv2.destroyAllWindows()
 pygame.quit()

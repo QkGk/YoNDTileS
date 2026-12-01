@@ -7,7 +7,7 @@ class PreGameScreen:
         self.width = screen_width
         self.height = screen_height
 
-        self.bg_color = (28, 34, 48)
+        self.bg_color = (210, 210, 210)
         self.panel_color = (42, 52, 74)
         self.panel_hover = (58, 72, 102)
         self.panel_selected = (0, 130, 190)
