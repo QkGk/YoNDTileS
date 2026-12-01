@@ -9,23 +9,23 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOUNDS_DIR = os.path.join(BASE_DIR, "assets", "sounds")
 
 PLAYLIST = {
-    "twinkle": {
-        "title": "Twinkle Twinkle Little Star",
-        "audio": os.path.join(SOUNDS_DIR, "twinkle_star.mp3"),
-        "beatmap": os.path.join(SOUNDS_DIR, "beatmap_twinkle.json"),
-        "min_gap_ms": 320,
-    },
     "happy_birthday": {
         "title": "Happy Birthday",
-        "audio": os.path.join(SOUNDS_DIR, "happy_birthday.mp3"),
-        "beatmap": os.path.join(SOUNDS_DIR, "beatmap_happy_birthday.json"),
-        "min_gap_ms": 280,
+        "artist": "Traditional",
+        "audio": "assets/sounds/happy_birthday_new.mp3",
+        "beatmap": "assets/sounds/beatmap_happy_birthday.json",
     },
     "river_flows": {
         "title": "River Flows in You",
-        "audio": os.path.join(SOUNDS_DIR, "river_flows.mp3"),
-        "beatmap": os.path.join(SOUNDS_DIR, "beatmap_river_flows.json"),
-        "min_gap_ms": 300,
+        "artist": "Yiruma",
+        "audio": "assets/sounds/river_flows_new.mp3",
+        "beatmap": "assets/sounds/beatmap_river_flows.json",
+    },
+    "twinkle_star": {
+        "title": "Twinkle Twinkle Little Star",
+        "artist": "Traditional",
+        "audio": "assets/sounds/twinkle_star_new.mp3",
+        "beatmap": "assets/sounds/beatmap_twinkle.json",
     },
 }
 
