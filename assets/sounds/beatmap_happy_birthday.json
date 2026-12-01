@@ -1,756 +1,498 @@
 [
   {
-    "time_ms": 4203,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 4830,
+    "time_ms": 2961,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 5341,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 6235,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 6815,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 7442,
+    "time_ms": 3773,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 8057,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 8684,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 9311,
+    "time_ms": 4354,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 9961,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 10553,
+    "time_ms": 5224,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 11169,
+    "time_ms": 6409,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 11714,
-    "column": 1,
+    "time_ms": 7407,
+    "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 13514,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 14129,
+    "time_ms": 8173,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 14721,
+    "time_ms": 9462,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 15314,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 16521,
+    "time_ms": 10310,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 17078,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 17752,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 18309,
+    "time_ms": 11552,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 18889,
+    "time_ms": 12434,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 20074,
+    "time_ms": 13235,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 14048,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 14872,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 15639,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 20631,
+    "time_ms": 16927,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 21211,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 21804,
+    "time_ms": 17740,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 22372,
+    "time_ms": 18541,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 22976,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 23568,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 24149,
+    "time_ms": 19377,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 24706,
+    "time_ms": 20225,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 21026,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 22303,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 23092,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 25321,
+    "time_ms": 24358,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 25147,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 25902,
+    "time_ms": 26355,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 27167,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 26471,
+    "time_ms": 28003,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 29211,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 27040,
+    "time_ms": 29965,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 31208,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 32403,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 27690,
+    "time_ms": 33588,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 28259,
+    "time_ms": 34412,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 28862,
+    "time_ms": 35167,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 29431,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 30035,
+    "time_ms": 36014,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 30627,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 31846,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 32415,
+    "time_ms": 36792,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 32961,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 33657,
+    "time_ms": 37640,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 34180,
+    "time_ms": 38499,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 34783,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 35352,
+    "time_ms": 39335,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 35898,
+    "time_ms": 40600,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 41912,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 42794,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 36420,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 37628,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 38835,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 39393,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 39985,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 40577,
+    "time_ms": 44071,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 41146,
+    "time_ms": 45302,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 46080,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 46986,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 47729,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 48541,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 49400,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 50225,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 41726,
+    "time_ms": 51107,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 42249,
+    "time_ms": 51943,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 42783,
+    "time_ms": 52744,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 53626,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 43410,
+    "time_ms": 54439,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 55275,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 56065,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 44431,
+    "time_ms": 57028,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 57899,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 58758,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 45140,
+    "time_ms": 59606,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 60569,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 45720,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 46277,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 46835,
+    "time_ms": 61428,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 47415,
+    "time_ms": 62473,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 47984,
+    "time_ms": 63402,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 64331,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 65225,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 48576,
+    "time_ms": 66084,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 66897,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 49133,
+    "time_ms": 67733,
+    "column": 3,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 68534,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 69381,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 49726,
+    "time_ms": 70194,
     "column": 3,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 50271,
+    "time_ms": 71053,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 50863,
+    "time_ms": 71831,
+    "column": 0,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 72678,
     "column": 2,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 51455,
-    "column": 3,
+    "time_ms": 73480,
+    "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 52071,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 53162,
+    "time_ms": 74304,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 53789,
+    "time_ms": 75209,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 76057,
     "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 54404,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 54996,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 56169,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 56784,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 57307,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 58015,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 58526,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 59269,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 59861,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 60500,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 61092,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 61730,
+    "time_ms": 77508,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 62949,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 63541,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 64122,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 64726,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 65318,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 65956,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 66479,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 67094,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 67675,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 68255,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 68847,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 69985,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 70577,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 71192,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 71796,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 72411,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 73015,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 73607,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 74199,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 74745,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 75349,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 75929,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 76591,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 77172,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 77752,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 78414,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 78994,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 79517,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 80062,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 80875,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 81479,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 82059,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 82721,
-    "column": 2,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 83348,
-    "column": 0,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 83905,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 84602,
-    "column": 1,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 85171,
-    "column": 3,
-    "spawned": false,
-    "hit": false
-  },
-  {
-    "time_ms": 85798,
+    "time_ms": 78402,
     "column": 0,
     "spawned": false,
     "hit": false
@@ -762,20 +504,38 @@
     "hit": false
   },
   {
-    "time_ms": 87760,
-    "column": 3,
+    "time_ms": 87330,
+    "column": 0,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 88514,
+    "time_ms": 88990,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 90151,
     "column": 1,
     "spawned": false,
     "hit": false
   },
   {
-    "time_ms": 89246,
-    "column": 3,
+    "time_ms": 91603,
+    "column": 2,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 93066,
+    "column": 1,
+    "spawned": false,
+    "hit": false
+  },
+  {
+    "time_ms": 94900,
+    "column": 0,
     "spawned": false,
     "hit": false
   }

@@ -13,25 +13,25 @@ PLAYLIST = {
     "happy_birthday": {
         "title": "Happy Birthday",
         "artist": "Traditional",
-        "audio": os.path.join(SOUNDS_DIR, "happy_birthday_new.mp3"),
+        "audio": os.path.join(SOUNDS_DIR, "happy_birthday.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_happy_birthday.json"),
-        "min_gap_ms": 500,   # Jarak minimal antar tile (lebih renggang)
+        "min_gap_ms": 580,   # Jarak minimal antar tile (lebih renggang)
         "onset_delta": 0.12, # Ambang sensitivitas (makin besar = makin sedikit tile)
     },
     "river_flows": {
         "title": "River Flows in You",
         "artist": "Yiruma",
-        "audio": os.path.join(SOUNDS_DIR, "river_flows_new.mp3"),
+        "audio": os.path.join(SOUNDS_DIR, "river_flows.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_river_flows.json"),
-        "min_gap_ms": 480,   # Menyaring arpeggio cepat agar ambil melodi utama saja
-        "onset_delta": 0.16,
+        "min_gap_ms": 680,   # Menyaring arpeggio cepat agar ambil melodi utama saja
+        "onset_delta": 0.20,
     },
     "twinkle_star": {
         "title": "Twinkle Twinkle Little Star",
         "artist": "Traditional",
-        "audio": os.path.join(SOUNDS_DIR, "twinkle_star_new.mp3"),
+        "audio": os.path.join(SOUNDS_DIR, "twinkle_star.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_twinkle.json"),
-        "min_gap_ms": 520,
+        "min_gap_ms": 580,
         "onset_delta": 0.12,
     },
 }
@@ -73,8 +73,8 @@ def buat_beatmap(song_id):
     song = PLAYLIST[song_id]
     audio_path = song["audio"]
     output_json = song["beatmap"]
-    min_gap_ms = song.get("min_gap_ms", 300)
-    onset_delta = song.get("onset_delta", 0.05)
+    min_gap_ms = song.get("min_gap_ms", 600)
+    onset_delta = song.get("onset_delta", 0.18)
 
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"File audio tidak ditemukan: {audio_path}")
