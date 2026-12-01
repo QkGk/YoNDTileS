@@ -24,8 +24,8 @@ cap = cv2.VideoCapture(0)
 
 # Setup Layar Utama
 pygame.display.set_caption("YoNDTileS")
-SCREEN_WIDTH = 1000
-SCREEN_HEIGHT = 600
+SCREEN_WIDTH = 1366
+SCREEN_HEIGHT = 768
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 clock = pygame.time.Clock()
 
@@ -44,6 +44,7 @@ settings_screen = SettingsScreen(SCREEN_WIDTH, SCREEN_HEIGHT)
 credits_screen = CreditsScreen(SCREEN_WIDTH, SCREEN_HEIGHT)
 
 game_state = "MAIN_MENU"
+previous_state = "MAIN_MENU"
 running = True
 
 while running:
@@ -87,6 +88,7 @@ while running:
                 playlist_screen.refresh_tracks()
                 game_state = "PLAYLIST"
             elif action == "SETTINGS":
+                previous_state = "MAIN_MENU"
                 game_state = "SETTINGS"
             elif action == "CREDITS":
                 game_state = "CREDITS"
@@ -103,7 +105,10 @@ while running:
 
         elif game_state == "GAMEPLAY":
             next_state = gameplay.handle_event(event)
-            if next_state == "PRE_GAME":
+            if next_state == "SETTINGS":
+                previous_state = "GAMEPLAY"
+                game_state = "SETTINGS"
+            elif next_state == "PRE_GAME":
                 pre_game.refresh_songs()
                 game_state = "PRE_GAME"
             elif next_state == "MAIN_MENU":
@@ -116,8 +121,8 @@ while running:
 
         elif game_state == "SETTINGS":
             next_state = settings_screen.handle_event(event)
-            if next_state == "MAIN_MENU":
-                game_state = "MAIN_MENU"
+            if next_state in ("MAIN_MENU", "BACK"):
+                game_state = previous_state
 
         elif game_state == "CREDITS":
             next_state = credits_screen.handle_event(event)

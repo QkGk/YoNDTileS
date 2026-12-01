@@ -17,7 +17,7 @@ TILE_HEIGHT = 130
 PIXELS_PER_MS = 0.45
 HIT_LINE_Y = 0
 LEAD_TIME_MS = int((HIT_LINE_Y + TILE_HEIGHT / 2) / PIXELS_PER_MS)
-COUNTDOWN_MS = 3000  # Timer 3 detik sebelum mulai
+COUNTDOWN_MS = 3000  # Timer 3 detik sebelum mulai / lanjut
 
 
 class Tile:
@@ -64,11 +64,25 @@ class GameplayScreen:
         self.music_play_ticks = 0
         self.countdown_value = 0
 
+        # State Pause & Resume Countdown
+        self.paused = False
+        self.pause_start_ticks = 0
+        self.resume_countdown_active = False
+        self.resume_countdown_start_ticks = 0
+
         # Tombol pada tampilan After-Game
         center_x = self.width // 2
         self.btn_retry = pygame.Rect(center_x - 230, 390, 145, 48)
         self.btn_pregame = pygame.Rect(center_x - 72, 390, 145, 48)
         self.btn_menu = pygame.Rect(center_x + 86, 390, 145, 48)
+
+        # Tombol Pause di panel kiri & tombol overlay Pause Menu
+        self.btn_pause_hud = pygame.Rect(30, 30, 140, 42)
+        center_y = self.height // 2
+        btn_w, btn_h = 260, 48
+        self.btn_resume = pygame.Rect(center_x - btn_w // 2, center_y - 45, btn_w, btn_h)
+        self.btn_pause_settings = pygame.Rect(center_x - btn_w // 2, center_y + 18, btn_w, btn_h)
+        self.btn_pause_menu = pygame.Rect(center_x - btn_w // 2, center_y + 81, btn_w, btn_h)
 
     def start_song(self, song_id):
         """Memulai atau me-restart lagu tertentu dengan timer hitung mundur 3 detik."""
@@ -82,46 +96,112 @@ class GameplayScreen:
         self.game_over = False
         self.song_finished = False
         self.music_started = False
+        self.paused = False
+        self.pause_start_ticks = 0
+        self.resume_countdown_active = False
+        self.resume_countdown_start_ticks = 0
         self.start_ticks = pygame.time.get_ticks()
         self.music_play_ticks = 0
         self.countdown_value = 3
 
+    def pause_game(self):
+        """Menjeda gameplay dan musik."""
+        if not self.paused and not (self.game_over or self.song_finished):
+            # Jika dijeda ulang saat countdown resume masih berjalan, pertahankan pause_start_ticks awal
+            if self.resume_countdown_active:
+                self.resume_countdown_active = False
+                self.countdown_value = 0
+                self.paused = True
+                return
+
+            self.paused = True
+            self.pause_start_ticks = pygame.time.get_ticks()
+            if self.music_started:
+                pygame.mixer.music.pause()
+
+    def resume_game(self):
+        """Memulai countdown 3 detik sebelum melanjutkan gameplay dan musik."""
+        if self.paused:
+            self.paused = False
+            self.resume_countdown_active = True
+            self.resume_countdown_start_ticks = pygame.time.get_ticks()
+            self.countdown_value = 3
+
     def handle_event(self, event):
-        """Mengembalikan aksi navigasi ('PRE_GAME', 'MAIN_MENU') atau None."""
+        """Mengembalikan aksi navigasi ('SETTINGS', 'PRE_GAME', 'MAIN_MENU') atau None."""
         is_after_game = self.game_over or self.song_finished
 
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_r and self.selected_song_id:
+            if event.key == pygame.K_ESCAPE and not is_after_game:
+                if self.paused:
+                    self.resume_game()
+                else:
+                    self.pause_game()
+                return None
+            elif event.key == pygame.K_r and self.selected_song_id:
                 self.start_song(self.selected_song_id)
-            elif event.key == pygame.K_ESCAPE:
-                musicConfig.stop_music()
-                return "PRE_GAME"
             elif event.key == pygame.K_LEFTBRACKET:
                 self.audio_offset_ms -= 10
             elif event.key == pygame.K_RIGHTBRACKET:
                 self.audio_offset_ms += 10
 
-        # Klik tombol saat After-Game muncul
-        if is_after_game and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.btn_retry.collidepoint(event.pos):
-                self.start_song(self.selected_song_id)
-            elif self.btn_pregame.collidepoint(event.pos):
-                musicConfig.stop_music()
-                return "PRE_GAME"
-            elif self.btn_menu.collidepoint(event.pos):
-                musicConfig.stop_music()
-                return "MAIN_MENU"
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            # 1. Klik tombol saat Pause Menu muncul
+            if self.paused and not is_after_game:
+                if self.btn_resume.collidepoint(event.pos):
+                    self.resume_game()
+                elif self.btn_pause_settings.collidepoint(event.pos):
+                    return "SETTINGS"
+                elif self.btn_pause_menu.collidepoint(event.pos):
+                    musicConfig.stop_music()
+                    self.paused = False
+                    self.resume_countdown_active = False
+                    return "MAIN_MENU"
+                return None
+
+            # 2. Klik tombol PAUSE di panel kiri saat gameplay berlangsung
+            if not is_after_game and self.btn_pause_hud.collidepoint(event.pos):
+                self.pause_game()
+                return None
+
+            # 3. Klik tombol saat After-Game muncul
+            if is_after_game:
+                if self.btn_retry.collidepoint(event.pos):
+                    self.start_song(self.selected_song_id)
+                elif self.btn_pregame.collidepoint(event.pos):
+                    musicConfig.stop_music()
+                    return "PRE_GAME"
+                elif self.btn_menu.collidepoint(event.pos):
+                    musicConfig.stop_music()
+                    return "MAIN_MENU"
 
         return None
 
     def update(self, hand_detected, finger_x, finger_y):
         """Update timer 3 detik, posisi tile, skor, serta deteksi menang/kalah."""
-        if self.game_over or self.song_finished:
+        if self.paused or self.game_over or self.song_finished:
             return
+
+        # Fase hitung mundur 3 detik setelah tombol RESUME ditekan
+        if self.resume_countdown_active:
+            resume_elapsed = pygame.time.get_ticks() - self.resume_countdown_start_ticks
+            if resume_elapsed < COUNTDOWN_MS:
+                remaining_ms = COUNTDOWN_MS - resume_elapsed
+                self.countdown_value = (remaining_ms // 1000) + 1
+                return
+            else:
+                now = pygame.time.get_ticks()
+                total_paused_duration = now - self.pause_start_ticks
+                self.start_ticks += total_paused_duration
+                if self.music_started:
+                    self.music_play_ticks += total_paused_duration
+                    pygame.mixer.music.unpause()
+                self.resume_countdown_active = False
+                self.countdown_value = 0
 
         elapsed_ms = pygame.time.get_ticks() - self.start_ticks
 
-        # Fase hitung mundur 3 detik sebelum musik & spawn dimulai
+        # Fase hitung mundur 3 detik sebelum musik & spawn dimulai di awal lagu
         if elapsed_ms < COUNTDOWN_MS:
             remaining_ms = COUNTDOWN_MS - elapsed_ms
             self.countdown_value = (remaining_ms // 1000) + 1
@@ -180,8 +260,37 @@ class GameplayScreen:
             (center_x - count_surf.get_width() // 2, center_y - count_surf.get_height() // 2),
         )
 
-        ready_surf = self.font_result_sub.render("Bersiap...", True, DARK_PANEL)
+        sub_text = "Lanjut dalam..." if self.resume_countdown_active else "Bersiap..."
+        ready_surf = self.font_result_sub.render(sub_text, True, DARK_PANEL)
         surface.blit(ready_surf, (center_x - ready_surf.get_width() // 2, center_y + 92))
+
+    def _draw_pause_menu(self, surface):
+        """Tampilan overlay Pause saat gameplay dijeda."""
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((15, 20, 32, 210))
+        surface.blit(overlay, (0, 0))
+
+        card_w, card_h = 380, 320
+        card_rect = pygame.Rect((self.width - card_w) // 2, (self.height - card_h) // 2, card_w, card_h)
+        pygame.draw.rect(surface, (32, 42, 62), card_rect, border_radius=16)
+        pygame.draw.rect(surface, BLUE_LINE, card_rect, width=3, border_radius=16)
+
+        title_surf = self.font_result_title.render("PAUSED", True, WHITE)
+        surface.blit(title_surf, (card_rect.centerx - title_surf.get_width() // 2, card_rect.y + 28))
+
+        mouse_pos = pygame.mouse.get_pos()
+        buttons = [
+            (self.btn_resume, "RESUME", (0, 175, 90), (20, 205, 110)),
+            (self.btn_pause_settings, "SETTINGS", (0, 140, 205), (20, 170, 235)),
+            (self.btn_pause_menu, "EXIT TO MENU", (165, 50, 60), (205, 65, 75)),
+        ]
+
+        for rect, label, col, hover_col in buttons:
+            draw_col = hover_col if rect.collidepoint(mouse_pos) else col
+            pygame.draw.rect(surface, draw_col, rect, border_radius=10)
+            pygame.draw.rect(surface, WHITE, rect, width=2, border_radius=10)
+            txt = self.font_btn.render(label, True, WHITE)
+            surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
     def _draw_after_game(self, surface):
         """Tampilan After-Game (Results — Track Complete / Game Over) di dalam gameplay.py."""
@@ -259,7 +368,7 @@ class GameplayScreen:
         for tile in self.tiles:
             tile.draw(surface)
 
-        # Tampilkan hitung mundur 3-2-1 jika masih dalam masa tunggu
+        # Tampilkan hitung mundur 3-2-1 jika masih dalam masa tunggu awal atau resume
         if self.countdown_value > 0:
             self._draw_countdown(surface)
 
@@ -267,17 +376,33 @@ class GameplayScreen:
         if hand_detected:
             pygame.draw.circle(surface, RED, (finger_x, finger_y), 15)
 
+        # Tombol PAUSE di panel kiri atas
+        mouse_pos = pygame.mouse.get_pos()
+        pause_col = (65, 95, 145) if self.btn_pause_hud.collidepoint(mouse_pos) else (45, 60, 90)
+        pygame.draw.rect(surface, pause_col, self.btn_pause_hud, border_radius=8)
+        pygame.draw.rect(surface, WHITE, self.btn_pause_hud, width=2, border_radius=8)
+        pause_txt = self.font_btn.render("PAUSE", True, WHITE)
+        surface.blit(
+            pause_txt,
+            (
+                self.btn_pause_hud.centerx - pause_txt.get_width() // 2,
+                self.btn_pause_hud.centery - pause_txt.get_height() // 2,
+            ),
+        )
+
         # Info skor di panel kiri
         score_label = self.font.render("SCORE", True, WHITE)
         score_text = self.font.render(str(self.score), True, GREEN)
         hint_r = self.font_small.render("R : Restart", True, GRAY)
-        hint_esc = self.font_small.render("ESC : Pre-Game", True, GRAY)
+        hint_esc = self.font_small.render("ESC : Pause", True, GRAY)
 
         surface.blit(score_label, (55, 100))
         surface.blit(score_text, (85, 150))
         surface.blit(hint_r, (35, 240))
         surface.blit(hint_esc, (35, 270))
 
-        # Tampilkan layar After-Game jika menang atau kalah
+        # Tampilkan layar After-Game atau Pause Menu
         if self.game_over or self.song_finished:
             self._draw_after_game(surface)
+        elif self.paused:
+            self._draw_pause_menu(surface)
