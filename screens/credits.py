@@ -29,7 +29,7 @@ class CreditsScreen:
     def draw(self, surface):
         surface.blit(self.bg_image, (0, 0))
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 110))
+        overlay.fill((0, 0, 0, 210))
         surface.blit(overlay, (0, 0))
 
         mouse_pos = pygame.mouse.get_pos()

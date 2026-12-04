@@ -97,7 +97,7 @@ class PlaylistScreen:
         mouse_pos = pygame.mouse.get_pos()
 
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 110))
+        overlay.fill((0, 0, 0, 210))
         surface.blit(overlay, (0, 0))
 
         title = self.font_title.render("PLAYLIST LAGU", True, self.white)
