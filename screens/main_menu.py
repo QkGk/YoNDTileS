@@ -1,3 +1,4 @@
+import os
 import pygame
 
 
@@ -44,7 +45,10 @@ class MainMenu:
             })
 
         # Pre-render gradasi background agar ringan (60 FPS)
-        self.bg_surface = self._create_gradient_surface()
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        bg_path = os.path.join(base_dir, "assets", "images", "bgMainMenu.jpg")  # Sesuaikan nama file .jpg
+        raw_bg = pygame.image.load(bg_path).convert()
+        self.bg_image = pygame.transform.scale(raw_bg, (self.width, self.height))
 
     def _create_gradient_surface(self):
         """Membuat gradasi abu-abu horizontal (gelap di kiri, terang di kanan)."""
@@ -79,7 +83,7 @@ class MainMenu:
 
     def draw(self, surface):
         # 1. Gambar background gradasi abu-abu
-        surface.blit(self.bg_surface, (0, 0))
+        surface.blit(self.bg_image, (0, 0))
 
         # 2. Gambar judul kiri atas: YoNDtileS
         title_surf = self.font_title.render("YoNDtileS", True, self.white)

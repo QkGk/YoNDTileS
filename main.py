@@ -24,8 +24,8 @@ cap = cv2.VideoCapture(0)
 
 # Setup Layar Utama
 pygame.display.set_caption("YoNDTileS")
-SCREEN_WIDTH = 1366
-SCREEN_HEIGHT = 768
+SCREEN_WIDTH = 1000
+SCREEN_HEIGHT = 600
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 clock = pygame.time.Clock()
 

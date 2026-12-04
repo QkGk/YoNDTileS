@@ -1,3 +1,4 @@
+import os
 import pygame
 import core.musicConfig as musicConfig
 
@@ -6,6 +7,11 @@ class PlaylistScreen:
     def __init__(self, screen_width, screen_height):
         self.width = screen_width
         self.height = screen_height
+
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        bg_path = os.path.join(base_dir, "assets", "images", "bgMainMenu.jpg")
+        raw_bg = pygame.image.load(bg_path).convert()
+        self.bg_image = pygame.transform.scale(raw_bg, (self.width, self.height))
 
         self.bg_color = (26, 32, 46)
         self.card_color = (42, 52, 74)
@@ -87,8 +93,12 @@ class PlaylistScreen:
         return None
 
     def draw(self, surface):
-        surface.fill(self.bg_color)
+        surface.blit(self.bg_image, (0, 0))
         mouse_pos = pygame.mouse.get_pos()
+
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 110))
+        surface.blit(overlay, (0, 0))
 
         title = self.font_title.render("PLAYLIST LAGU", True, self.white)
         sub = self.font_sub.render("Klik lagu dari folder assets/sounds untuk memutar", True, self.gray)

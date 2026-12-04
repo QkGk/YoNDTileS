@@ -1,3 +1,4 @@
+import os
 import pygame
 
 
@@ -10,6 +11,13 @@ class CreditsScreen:
         self.font_btn = pygame.font.SysFont("arial", 22, bold=True)
         self.back_rect = pygame.Rect(40, self.height - 80, 160, 48)
 
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        bg_path = os.path.join(base_dir, "assets", "images", "bgMainMenu.jpg")
+        raw_bg = pygame.image.load(bg_path).convert()
+        self.bg_image = pygame.transform.scale(raw_bg, (self.width, self.height))
+
+        self.font_title = pygame.font.SysFont("arial", 42, bold=True)
+
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             return "MAIN_MENU"
@@ -19,7 +27,11 @@ class CreditsScreen:
         return None
 
     def draw(self, surface):
-        surface.fill((28, 34, 48))
+        surface.blit(self.bg_image, (0, 0))
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 110))
+        surface.blit(overlay, (0, 0))
+
         mouse_pos = pygame.mouse.get_pos()
 
         title = self.font_title.render("CREDITS", True, (255, 255, 255))
