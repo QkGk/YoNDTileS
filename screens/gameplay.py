@@ -1,40 +1,52 @@
+from pathlib import Path
+import sys
 import pygame
-import core.musicConfig as musicConfig
 
-WHITE = (255, 255, 255)
-BLACK = (0, 0, 0)
+# Tambahkan root proyek ke sys.path agar 'import core.musicConfig' selalu ditemukan
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+try:
+    import core.musicConfig as musicConfig
+except ModuleNotFoundError:
+    import musicConfig  # Fallback jika musicConfig.py berada langsung di folder root
+
+WHITE = (245, 248, 252)
+BLACK = (10, 15, 24)
 RED = (255, 65, 65)
 GRAY = (200, 200, 200)
 GREEN = (0, 210, 100)
-BLUE_LINE = (0, 180, 255)
-DARK_PANEL = (35, 45, 65)
+CYAN_BORDER = (0, 145, 235)
+CYAN_GLOW = (115, 225, 245)
+SIDE_OVERLAY = (4, 10, 20, 145)
+LANE_OVERLAY = (255, 255, 255, 22)
+LANE_DIVIDER = (30, 50, 65, 110)
+WEBCAM_BOX_BG = (212, 212, 212)
+WEBCAM_TEXT_COL = (110, 110, 110)
 
-SCOREBOARD_WIDTH = 200
-GAME_AREA_WIDTH = 600
-COLUMN_WIDTH = GAME_AREA_WIDTH // 4
-TILE_WIDTH = 150
-TILE_HEIGHT = 130
 PIXELS_PER_MS = 0.45
-HIT_LINE_Y = 0
-LEAD_TIME_MS = int((HIT_LINE_Y + TILE_HEIGHT / 2) / PIXELS_PER_MS)
 COUNTDOWN_MS = 3000  # Timer 3 detik sebelum mulai / lanjut
 
 
 class Tile:
-    def __init__(self, column, target_ms):
+    def __init__(self, column, target_ms, lane_x, column_width, tile_width, tile_height, hit_line_y):
         self.column = column
         self.target_ms = target_ms
-        self.x = SCOREBOARD_WIDTH + column * COLUMN_WIDTH + (COLUMN_WIDTH - TILE_WIDTH) // 2
-        self.y = -TILE_HEIGHT
-        self.width = TILE_WIDTH
-        self.height = TILE_HEIGHT
+        self.x = lane_x + column * column_width + (column_width - tile_width) // 2
+        self.y = -tile_height
+        self.width = tile_width
+        self.height = tile_height
+        self.hit_line_y = hit_line_y
 
     def sync_position(self, song_time_ms):
         time_diff = self.target_ms - song_time_ms
-        self.y = int(HIT_LINE_Y - (self.height / 2) - (time_diff * PIXELS_PER_MS))
+        self.y = int(self.hit_line_y - (self.height / 2) - (time_diff * PIXELS_PER_MS))
 
     def draw(self, surface):
-        pygame.draw.rect(surface, BLACK, (self.x, self.y, self.width, self.height))
+        tile_rect = pygame.Rect(self.x, self.y, self.width, self.height)
+        pygame.draw.rect(surface, BLACK, tile_rect, border_radius=4)
+        pygame.draw.rect(surface, CYAN_GLOW, tile_rect, width=2, border_radius=4)
 
 
 class GameplayScreen:
@@ -42,13 +54,30 @@ class GameplayScreen:
         self.width = screen_width
         self.height = screen_height
         self.audio_offset_ms = 0
+        self.music_volume = 0.8
 
-        self.font = pygame.font.Font(None, 40)
-        self.font_small = pygame.font.Font(None, 26)
+        # Proporsi layout sesuai desain: Panel Kiri (22%) | 4 Kolom Game (56%) | Panel Kanan (22%)
+        self.side_panel_w = int(round(self.width * 0.22))
+        self.game_area_x = self.side_panel_w
+        self.game_area_w = self.width - (self.side_panel_w * 2)
+        self.column_width = self.game_area_w // 4
+
+        self.tile_width = self.column_width - 8
+        self.tile_height = int(round(self.height * 0.21))
+        self.hit_line_y = 0
+        self.lead_time_ms = int((self.hit_line_y + self.tile_height / 2) / PIXELS_PER_MS)
+
+        # Muat langsung gambar bgGameplay.jpg
+        self.bg_surface = self._build_background()
+
+        # Font bergaya bersih & monospace sesuai desain
+        self.font_score_label = pygame.font.SysFont("consolas", max(26, int(self.height * 0.068)), bold=True)
+        self.font_score_val = pygame.font.SysFont("consolas", max(32, int(self.height * 0.082)), bold=True)
+        self.font_webcam = pygame.font.SysFont("consolas", max(16, int(self.height * 0.032)), bold=True)
         self.font_countdown = pygame.font.SysFont("arial", 110, bold=True)
-        self.font_result_title = pygame.font.SysFont("arial", 46, bold=True)
-        self.font_result_sub = pygame.font.SysFont("arial", 24)
-        self.font_btn = pygame.font.SysFont("arial", 22, bold=True)
+        self.font_result_title = pygame.font.SysFont("arial", 44, bold=True)
+        self.font_result_sub = pygame.font.SysFont("arial", 22)
+        self.font_btn = pygame.font.SysFont("arial", 20, bold=True)
 
         # State game
         self.selected_song_id = None
@@ -70,19 +99,56 @@ class GameplayScreen:
         self.resume_countdown_active = False
         self.resume_countdown_start_ticks = 0
 
+        # Tombol ikon Pause "||" di pojok kiri atas
+        pause_size = max(44, int(self.height * 0.085))
+        self.btn_pause_hud = pygame.Rect(
+            int(self.width * 0.022),
+            int(self.height * 0.032),
+            pause_size,
+            pause_size,
+        )
+
+        # Kotak Webcam di panel kanan bawah
+        cam_margin = int(self.side_panel_w * 0.07)
+        cam_w = self.side_panel_w - (cam_margin * 2)
+        cam_h = int(cam_w * 0.62)
+        self.webcam_rect = pygame.Rect(
+            self.width - self.side_panel_w + cam_margin,
+            self.height - cam_h - int(self.height * 0.055),
+            cam_w,
+            cam_h,
+        )
+
         # Tombol pada tampilan After-Game
         center_x = self.width // 2
-        self.btn_retry = pygame.Rect(center_x - 230, 390, 145, 48)
-        self.btn_pregame = pygame.Rect(center_x - 72, 390, 145, 48)
-        self.btn_menu = pygame.Rect(center_x + 86, 390, 145, 48)
-
-        # Tombol Pause di panel kiri & tombol overlay Pause Menu
-        self.btn_pause_hud = pygame.Rect(30, 30, 140, 42)
         center_y = self.height // 2
-        btn_w, btn_h = 260, 48
+        self.btn_retry = pygame.Rect(center_x - 230, center_y + 75, 145, 46)
+        self.btn_pregame = pygame.Rect(center_x - 72, center_y + 75, 145, 46)
+        self.btn_menu = pygame.Rect(center_x + 86, center_y + 75, 145, 46)
+
+        # Tombol pada tampilan Pause Menu
+        btn_w, btn_h = 250, 46
         self.btn_resume = pygame.Rect(center_x - btn_w // 2, center_y - 45, btn_w, btn_h)
-        self.btn_pause_settings = pygame.Rect(center_x - btn_w // 2, center_y + 18, btn_w, btn_h)
-        self.btn_pause_menu = pygame.Rect(center_x - btn_w // 2, center_y + 81, btn_w, btn_h)
+        self.btn_pause_settings = pygame.Rect(center_x - btn_w // 2, center_y + 15, btn_w, btn_h)
+        self.btn_pause_menu = pygame.Rect(center_x - btn_w // 2, center_y + 75, btn_w, btn_h)
+
+    def _build_background(self):
+        """Memuat gambar bgGameplay.jpg dari root proyek atau folder aset."""
+        candidates = [
+            ROOT_DIR / "bgGameplay.jpg",
+            Path("bgGameplay.jpg"),
+            ROOT_DIR / "assets" / "images" / "bgGameplay.jpg",
+            ROOT_DIR / "public" / "assets" / "python" / "bgGameplay.jpg",
+        ]
+        for img_path in candidates:
+            if img_path.exists():
+                bg = pygame.image.load(str(img_path)).convert()
+                return pygame.transform.smoothscale(bg, (self.width, self.height))
+
+        # Fallback jika file bgGameplay.jpg tidak ditemukan
+        surf = pygame.Surface((self.width, self.height))
+        surf.fill((8, 22, 42))
+        return surf
 
     def start_song(self, song_id):
         """Memulai atau me-restart lagu tertentu dengan timer hitung mundur 3 detik."""
@@ -107,7 +173,6 @@ class GameplayScreen:
     def pause_game(self):
         """Menjeda gameplay dan musik."""
         if not self.paused and not (self.game_over or self.song_finished):
-            # Jika dijeda ulang saat countdown resume masih berjalan, pertahankan pause_start_ticks awal
             if self.resume_countdown_active:
                 self.resume_countdown_active = False
                 self.countdown_value = 0
@@ -146,7 +211,6 @@ class GameplayScreen:
                 self.audio_offset_ms += 10
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            # 1. Klik tombol saat Pause Menu muncul
             if self.paused and not is_after_game:
                 if self.btn_resume.collidepoint(event.pos):
                     self.resume_game()
@@ -159,12 +223,10 @@ class GameplayScreen:
                     return "MAIN_MENU"
                 return None
 
-            # 2. Klik tombol PAUSE di panel kiri saat gameplay berlangsung
             if not is_after_game and self.btn_pause_hud.collidepoint(event.pos):
                 self.pause_game()
                 return None
 
-            # 3. Klik tombol saat After-Game muncul
             if is_after_game:
                 if self.btn_retry.collidepoint(event.pos):
                     self.start_song(self.selected_song_id)
@@ -182,7 +244,6 @@ class GameplayScreen:
         if self.paused or self.game_over or self.song_finished:
             return
 
-        # Fase hitung mundur 3 detik setelah tombol RESUME ditekan
         if self.resume_countdown_active:
             resume_elapsed = pygame.time.get_ticks() - self.resume_countdown_start_ticks
             if resume_elapsed < COUNTDOWN_MS:
@@ -201,7 +262,6 @@ class GameplayScreen:
 
         elapsed_ms = pygame.time.get_ticks() - self.start_ticks
 
-        # Fase hitung mundur 3 detik sebelum musik & spawn dimulai di awal lagu
         if elapsed_ms < COUNTDOWN_MS:
             remaining_ms = COUNTDOWN_MS - elapsed_ms
             self.countdown_value = (remaining_ms // 1000) + 1
@@ -210,9 +270,9 @@ class GameplayScreen:
             self.countdown_value = 0
 
         if not self.music_started:
-            song_time_ms = (elapsed_ms - COUNTDOWN_MS) - LEAD_TIME_MS
+            song_time_ms = (elapsed_ms - COUNTDOWN_MS) - self.lead_time_ms
             if song_time_ms >= 0:
-                musicConfig.start_music(self.selected_song_id, volume=0.8)
+                musicConfig.start_music(self.selected_song_id, volume=self.music_volume)
                 self.music_started = True
                 self.music_play_ticks = pygame.time.get_ticks()
         else:
@@ -221,11 +281,20 @@ class GameplayScreen:
             song_time_ms = raw_ms - self.audio_offset_ms
 
         for note in self.beatmap:
-            if not note["spawned"] and song_time_ms >= note["time_ms"] - LEAD_TIME_MS:
-                self.tiles.append(Tile(note["column"], note["time_ms"]))
+            if not note["spawned"] and song_time_ms >= note["time_ms"] - self.lead_time_ms:
+                self.tiles.append(
+                    Tile(
+                        note["column"],
+                        note["time_ms"],
+                        self.game_area_x,
+                        self.column_width,
+                        self.tile_width,
+                        self.tile_height,
+                        self.hit_line_y,
+                    )
+                )
                 note["spawned"] = True
 
-        # Cek jika lagu sudah selesai dan semua tile sudah habis -> MENANG
         if self.music_started and not pygame.mixer.music.get_busy() and len(self.tiles) == 0:
             self.song_finished = True
             return
@@ -239,20 +308,35 @@ class GameplayScreen:
                 self.score += 1
                 continue
 
-            # Cek jika tile lolos ke bawah layar -> KALAH
             if tile.y > self.height:
                 self.game_over = True
                 musicConfig.stop_music()
                 break
 
+    def _draw_pause_icon(self, surface):
+        """Menggambar ikon dua batang vertikal putih '||' di pojok kiri atas."""
+        mouse_pos = pygame.mouse.get_pos()
+        is_hover = self.btn_pause_hud.collidepoint(mouse_pos)
+        icon_color = CYAN_GLOW if is_hover else WHITE
+
+        bar_w = max(8, int(self.btn_pause_hud.width * 0.24))
+        bar_h = max(26, int(self.btn_pause_hud.height * 0.72))
+        gap = max(8, int(self.btn_pause_hud.width * 0.22))
+
+        total_w = bar_w * 2 + gap
+        start_x = self.btn_pause_hud.centerx - total_w // 2
+        start_y = self.btn_pause_hud.centery - bar_h // 2
+
+        pygame.draw.rect(surface, icon_color, (start_x, start_y, bar_w, bar_h), border_radius=4)
+        pygame.draw.rect(surface, icon_color, (start_x + bar_w + gap, start_y, bar_w, bar_h), border_radius=4)
+
     def _draw_countdown(self, surface):
         """Menampilkan angka hitung mundur 3-2-1 di tengah area permainan."""
-        center_x = SCOREBOARD_WIDTH + GAME_AREA_WIDTH // 2
+        center_x = self.game_area_x + self.game_area_w // 2
         center_y = self.height // 2
 
-        # Lingkaran latar belakang angka
-        pygame.draw.circle(surface, DARK_PANEL, (center_x, center_y), 75)
-        pygame.draw.circle(surface, BLUE_LINE, (center_x, center_y), 75, width=4)
+        pygame.draw.circle(surface, (12, 22, 36), (center_x, center_y), 72)
+        pygame.draw.circle(surface, CYAN_GLOW, (center_x, center_y), 72, width=4)
 
         count_surf = self.font_countdown.render(str(self.countdown_value), True, WHITE)
         surface.blit(
@@ -261,22 +345,22 @@ class GameplayScreen:
         )
 
         sub_text = "Lanjut dalam..." if self.resume_countdown_active else "Bersiap..."
-        ready_surf = self.font_result_sub.render(sub_text, True, DARK_PANEL)
-        surface.blit(ready_surf, (center_x - ready_surf.get_width() // 2, center_y + 92))
+        ready_surf = self.font_result_sub.render(sub_text, True, WHITE)
+        surface.blit(ready_surf, (center_x - ready_surf.get_width() // 2, center_y + 88))
 
     def _draw_pause_menu(self, surface):
         """Tampilan overlay Pause saat gameplay dijeda."""
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        overlay.fill((15, 20, 32, 210))
+        overlay.fill((10, 16, 26, 210))
         surface.blit(overlay, (0, 0))
 
-        card_w, card_h = 380, 320
+        card_w, card_h = 360, 300
         card_rect = pygame.Rect((self.width - card_w) // 2, (self.height - card_h) // 2, card_w, card_h)
-        pygame.draw.rect(surface, (32, 42, 62), card_rect, border_radius=16)
-        pygame.draw.rect(surface, BLUE_LINE, card_rect, width=3, border_radius=16)
+        pygame.draw.rect(surface, (20, 32, 48), card_rect, border_radius=16)
+        pygame.draw.rect(surface, CYAN_BORDER, card_rect, width=3, border_radius=16)
 
         title_surf = self.font_result_title.render("PAUSED", True, WHITE)
-        surface.blit(title_surf, (card_rect.centerx - title_surf.get_width() // 2, card_rect.y + 28))
+        surface.blit(title_surf, (card_rect.centerx - title_surf.get_width() // 2, card_rect.y + 26))
 
         mouse_pos = pygame.mouse.get_pos()
         buttons = [
@@ -293,15 +377,14 @@ class GameplayScreen:
             surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
     def _draw_after_game(self, surface):
-        """Tampilan After-Game (Results — Track Complete / Game Over) di dalam gameplay.py."""
+        """Tampilan After-Game (Results — Track Complete / Game Over)."""
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        overlay.fill((15, 20, 32, 210))
+        overlay.fill((10, 16, 26, 210))
         surface.blit(overlay, (0, 0))
 
-        # Kartu hasil di tengah layar
-        card_w, card_h = 520, 320
+        card_w, card_h = 520, 310
         card_rect = pygame.Rect((self.width - card_w) // 2, (self.height - card_h) // 2, card_w, card_h)
-        pygame.draw.rect(surface, (32, 42, 62), card_rect, border_radius=16)
+        pygame.draw.rect(surface, (20, 32, 48), card_rect, border_radius=16)
 
         if self.song_finished:
             border_col = GREEN
@@ -312,20 +395,17 @@ class GameplayScreen:
 
         pygame.draw.rect(surface, border_col, card_rect, width=3, border_radius=16)
 
-        # Judul hasil & nama lagu
         title_surf = self.font_result_title.render(status_text, True, border_col)
         song_surf = self.font_result_sub.render(self.song_title, True, GRAY)
-        surface.blit(title_surf, (card_rect.centerx - title_surf.get_width() // 2, card_rect.y + 30))
-        surface.blit(song_surf, (card_rect.centerx - song_surf.get_width() // 2, card_rect.y + 88))
+        surface.blit(title_surf, (card_rect.centerx - title_surf.get_width() // 2, card_rect.y + 28))
+        surface.blit(song_surf, (card_rect.centerx - song_surf.get_width() // 2, card_rect.y + 84))
 
-        # Skor & Akurasi
         accuracy = int((self.score / self.total_notes) * 100) if self.total_notes > 0 else 0
         score_surf = self.font_result_sub.render(f"Score : {self.score} / {self.total_notes} Tiles", True, WHITE)
-        acc_surf = self.font_result_sub.render(f"Accuracy : {accuracy}%", True, (0, 200, 255))
-        surface.blit(score_surf, (card_rect.centerx - score_surf.get_width() // 2, card_rect.y + 145))
-        surface.blit(acc_surf, (card_rect.centerx - acc_surf.get_width() // 2, card_rect.y + 182))
+        acc_surf = self.font_result_sub.render(f"Accuracy : {accuracy}%", True, CYAN_GLOW)
+        surface.blit(score_surf, (card_rect.centerx - score_surf.get_width() // 2, card_rect.y + 138))
+        surface.blit(acc_surf, (card_rect.centerx - acc_surf.get_width() // 2, card_rect.y + 174))
 
-        # Tombol navigasi After-Game
         mouse_pos = pygame.mouse.get_pos()
         buttons = [
             (self.btn_retry, "MAIN LAGI", (0, 175, 90), (20, 205, 110)),
@@ -339,69 +419,71 @@ class GameplayScreen:
             txt = self.font_btn.render(label, True, WHITE)
             surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
-    def draw(self, surface, hand_detected, finger_x, finger_y):
-        surface.fill(WHITE)
+    def draw(self, surface, hand_detected, finger_x, finger_y, webcam_surface=None):
+        # Gambar latar belakang bgGameplay.jpg
+        surface.blit(self.bg_surface, (0, 0))
 
-        # Panel kiri & kanan
-        pygame.draw.rect(surface, DARK_PANEL, (0, 0, SCOREBOARD_WIDTH, self.height))
-        pygame.draw.rect(
-            surface,
-            DARK_PANEL,
-            (SCOREBOARD_WIDTH + GAME_AREA_WIDTH, 0, self.width - SCOREBOARD_WIDTH - GAME_AREA_WIDTH, self.height),
-        )
-        pygame.draw.line(surface, BLACK, (SCOREBOARD_WIDTH, 0), (SCOREBOARD_WIDTH, self.height), 3)
+        # Overlay gelap semi-transparan di panel kiri & kanan agar teks/ikon kontras
+        side_overlay = pygame.Surface((self.side_panel_w, self.height), pygame.SRCALPHA)
+        side_overlay.fill(SIDE_OVERLAY)
+        surface.blit(side_overlay, (0, 0))
+        surface.blit(side_overlay, (self.width - self.side_panel_w, 0))
 
-        # Garis pemisah 4 kolom & hit line
-        for i in range(1, 4):
-            x = SCOREBOARD_WIDTH + i * COLUMN_WIDTH
-            pygame.draw.line(surface, GRAY, (x, 0), (x, self.height), 2)
+        # Area tengah (4 jalur piano semi-transparan + garis pemisah vertikal tipis)
+        lane_bg = pygame.Surface((self.game_area_w, self.height), pygame.SRCALPHA)
+        lane_bg.fill(LANE_OVERLAY)
+        surface.blit(lane_bg, (self.game_area_x, 0))
 
-        pygame.draw.line(
-            surface,
-            BLUE_LINE,
-            (SCOREBOARD_WIDTH, HIT_LINE_Y),
-            (SCOREBOARD_WIDTH + GAME_AREA_WIDTH, HIT_LINE_Y),
-            3,
-        )
+        divider_surf = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        for i in range(5):
+            x = self.game_area_x + i * self.column_width
+            pygame.draw.line(divider_surf, LANE_DIVIDER, (x, 0), (x, self.height), 1)
+        surface.blit(divider_surf, (0, 0))
 
-        # Gambar tiles
+        # Gambar tiles yang jatuh
         for tile in self.tiles:
             tile.draw(surface)
 
-        # Tampilkan hitung mundur 3-2-1 jika masih dalam masa tunggu awal atau resume
+        # Hitung mundur 3-2-1 jika masih dalam masa tunggu
         if self.countdown_value > 0:
             self._draw_countdown(surface)
 
         # Titik jari telunjuk
         if hand_detected:
-            pygame.draw.circle(surface, RED, (finger_x, finger_y), 15)
+            pygame.draw.circle(surface, CYAN_GLOW, (finger_x, finger_y), 16, width=3)
+            pygame.draw.circle(surface, RED, (finger_x, finger_y), 8)
 
-        # Tombol PAUSE di panel kiri atas
-        mouse_pos = pygame.mouse.get_pos()
-        pause_col = (65, 95, 145) if self.btn_pause_hud.collidepoint(mouse_pos) else (45, 60, 90)
-        pygame.draw.rect(surface, pause_col, self.btn_pause_hud, border_radius=8)
-        pygame.draw.rect(surface, WHITE, self.btn_pause_hud, width=2, border_radius=8)
-        pause_txt = self.font_btn.render("PAUSE", True, WHITE)
-        surface.blit(
-            pause_txt,
-            (
-                self.btn_pause_hud.centerx - pause_txt.get_width() // 2,
-                self.btn_pause_hud.centery - pause_txt.get_height() // 2,
-            ),
-        )
+        # Ikon Pause di panel kiri atas
+        self._draw_pause_icon(surface)
 
-        # Info skor di panel kiri
-        score_label = self.font.render("SCORE", True, WHITE)
-        score_text = self.font.render(str(self.score), True, GREEN)
-        hint_r = self.font_small.render("R : Restart", True, GRAY)
-        hint_esc = self.font_small.render("ESC : Pause", True, GRAY)
+        # SCORE & angka skor di panel kanan atas
+        right_panel_cx = self.width - self.side_panel_w // 2
+        score_label = self.font_score_label.render("SCORE", True, WHITE)
+        score_text = self.font_score_val.render(f"{self.score:04d}", True, WHITE)
 
-        surface.blit(score_label, (55, 100))
-        surface.blit(score_text, (85, 150))
-        surface.blit(hint_r, (35, 240))
-        surface.blit(hint_esc, (35, 270))
+        surface.blit(score_label, (right_panel_cx - score_label.get_width() // 2, int(self.height * 0.085)))
+        surface.blit(score_text, (right_panel_cx - score_text.get_width() // 2, int(self.height * 0.19)))
 
-        # Tampilkan layar After-Game atau Pause Menu
+        # Kotak WEBCAM di panel kanan bawah
+        if webcam_surface is not None:
+            cam_scaled = pygame.transform.smoothscale(webcam_surface, (self.webcam_rect.width, self.webcam_rect.height))
+            surface.blit(cam_scaled, self.webcam_rect.topleft)
+            pygame.draw.rect(surface, CYAN_BORDER, self.webcam_rect, width=2)
+        else:
+            pygame.draw.rect(surface, WEBCAM_BOX_BG, self.webcam_rect)
+            cam_txt = self.font_webcam.render("WEBCAM", True, WEBCAM_TEXT_COL)
+            surface.blit(
+                cam_txt,
+                (
+                    self.webcam_rect.centerx - cam_txt.get_width() // 2,
+                    self.webcam_rect.centery - cam_txt.get_height() // 2,
+                ),
+            )
+
+        # Bingkai luar biru cyan mengelilingi layar
+        pygame.draw.rect(surface, CYAN_BORDER, (0, 0, self.width, self.height), width=3)
+
+        # Overlay After-Game atau Pause Menu
         if self.game_over or self.song_finished:
             self._draw_after_game(surface)
         elif self.paused:
