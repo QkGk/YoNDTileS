@@ -1,3 +1,4 @@
+from collections import deque
 from pathlib import Path
 import sys
 import pygame
@@ -119,12 +120,23 @@ class GameplayScreen:
             cam_h,
         )
 
-        # Tombol pada tampilan After-Game
+        # Tombol Ikon dari file aset asli (replay.jpg, pilih_musik.jpg, home.jpg) tanpa teks di bawahnya
         center_x = self.width // 2
         center_y = self.height // 2
-        self.btn_retry = pygame.Rect(center_x - 230, center_y + 75, 145, 46)
-        self.btn_pregame = pygame.Rect(center_x - 72, center_y + 75, 145, 46)
-        self.btn_menu = pygame.Rect(center_x + 86, center_y + 75, 145, 46)
+        icon_size = 78
+        icon_gap = 44
+        icon_y = center_y + 52
+
+        self.btn_retry = pygame.Rect(center_x - icon_size // 2 - icon_size - icon_gap, icon_y, icon_size, icon_size)
+        self.btn_pregame = pygame.Rect(center_x - icon_size // 2, icon_y, icon_size, icon_size)
+        self.btn_menu = pygame.Rect(center_x + icon_size // 2 + icon_gap, icon_y, icon_size, icon_size)
+
+        self.icon_replay = self._load_icon_asset(["replay.jpg"], icon_size)
+        self.icon_pilih_lagu = self._load_icon_asset(
+            ["pilih_lagu.jpg"],
+            icon_size,
+        )
+        self.icon_home = self._load_icon_asset(["home.jpg"], icon_size)
 
         # Tombol pada tampilan Pause Menu
         btn_w, btn_h = 250, 46
@@ -136,19 +148,92 @@ class GameplayScreen:
         """Memuat gambar bgGameplay.jpg dari root proyek atau folder aset."""
         candidates = [
             ROOT_DIR / "bgGameplay.jpg",
-            Path("bgGameplay.jpg"),
+            ROOT_DIR / "asset" / "bgGameplay.jpg",
+            ROOT_DIR / "assets" / "bgGameplay.jpg",
             ROOT_DIR / "assets" / "images" / "bgGameplay.jpg",
             ROOT_DIR / "public" / "assets" / "python" / "bgGameplay.jpg",
+            Path("bgGameplay.jpg"),
         ]
         for img_path in candidates:
             if img_path.exists():
                 bg = pygame.image.load(str(img_path)).convert()
                 return pygame.transform.smoothscale(bg, (self.width, self.height))
 
-        # Fallback jika file bgGameplay.jpg tidak ditemukan
         surf = pygame.Surface((self.width, self.height))
         surf.fill((8, 22, 42))
         return surf
+
+    def _load_icon_asset(self, filenames, size):
+        """Memuat gambar ikon dari folder asset, menghapus background putih & abu-abu kotak-kotak, lalu ngepasin ukurannya."""
+        search_dirs = [
+            ROOT_DIR / "asset",
+            ROOT_DIR / "assets",
+            ROOT_DIR / "assets" / "images",
+            ROOT_DIR / "public" / "assets" / "python",
+            ROOT_DIR,
+            Path("."),
+        ]
+        for folder in search_dirs:
+            for fname in filenames:
+                img_path = folder / fname
+                if img_path.exists():
+                    raw = pygame.image.load(str(img_path)).convert_alpha()
+                    w, h = raw.get_size()
+
+                    # Hapus background luar (baik putih maupun kotak-kotak abu-abu netral) dari 4 sudut
+                    visited = [[False] * w for _ in range(h)]
+                    queue = deque()
+                    for sx, sy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
+                        visited[sy][sx] = True
+                        queue.append((sx, sy))
+
+                    while queue:
+                        x, y = queue.popleft()
+                        r, g, b, _ = raw.get_at((x, y))
+                        # Cek apakah warna netral (selisih R, G, B kecil = abu-abu / putih) dan tidak terlalu gelap
+                        is_neutral_bg = (max(r, g, b) - min(r, g, b) < 22) and (min(r, g, b) > 95)
+                        if is_neutral_bg:
+                            raw.set_at((x, y), (r, g, b, 0))
+                            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                                if 0 <= nx < w and 0 <= ny < h and not visited[ny][nx]:
+                                    visited[ny][nx] = True
+                                    queue.append((nx, ny))
+
+                    # Cari bounding box tepat di pinggir objek tombol yang tersisa
+                    min_x, min_y = w, h
+                    max_x, max_y = 0, 0
+                    found = False
+                    for y in range(h):
+                        for x in range(w):
+                            if raw.get_at((x, y))[3] > 20:
+                                if x < min_x:
+                                    min_x = x
+                                if x > max_x:
+                                    max_x = x
+                                if y < min_y:
+                                    min_y = y
+                                if y > max_y:
+                                    max_y = y
+                                found = True
+
+                    if found and max_x > min_x and max_y > min_y:
+                        crop_rect = pygame.Rect(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1).clip(raw.get_rect())
+                        cropped = raw.subsurface(crop_rect).copy()
+                    else:
+                        cropped = raw
+
+                    # Scale tepat memenuhi kotak 'size' agar besar tombol musik sama persis dengan tombol kiri & kanan
+                    cw, ch = cropped.get_size()
+                    scale_ratio = min(size / max(1, cw), size / max(1, ch))
+                    new_w = max(1, int(round(cw * scale_ratio)))
+                    new_h = max(1, int(round(ch * scale_ratio)))
+                    scaled = pygame.transform.smoothscale(cropped, (new_w, new_h))
+
+                    final_surf = pygame.Surface((size, size), pygame.SRCALPHA)
+                    final_surf.blit(scaled, ((size - new_w) // 2, (size - new_h) // 2))
+                    return final_surf
+
+        return None
 
     def start_song(self, song_id):
         """Memulai atau me-restart lagu tertentu dengan timer hitung mundur 3 detik."""
@@ -377,12 +462,12 @@ class GameplayScreen:
             surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
     def _draw_after_game(self, surface):
-        """Tampilan After-Game (Results — Track Complete / Game Over)."""
+        """Tampilan After-Game (Results — Track Complete / Game Over) dengan gambar dari aset."""
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
         overlay.fill((10, 16, 26, 210))
         surface.blit(overlay, (0, 0))
 
-        card_w, card_h = 520, 310
+        card_w, card_h = 460, 325
         card_rect = pygame.Rect((self.width - card_w) // 2, (self.height - card_h) // 2, card_w, card_h)
         pygame.draw.rect(surface, (20, 32, 48), card_rect, border_radius=16)
 
@@ -397,27 +482,40 @@ class GameplayScreen:
 
         title_surf = self.font_result_title.render(status_text, True, border_col)
         song_surf = self.font_result_sub.render(self.song_title, True, GRAY)
-        surface.blit(title_surf, (card_rect.centerx - title_surf.get_width() // 2, card_rect.y + 28))
-        surface.blit(song_surf, (card_rect.centerx - song_surf.get_width() // 2, card_rect.y + 84))
+        surface.blit(title_surf, (card_rect.centerx - title_surf.get_width() // 2, card_rect.y + 26))
+        surface.blit(song_surf, (card_rect.centerx - song_surf.get_width() // 2, card_rect.y + 80))
 
         accuracy = int((self.score / self.total_notes) * 100) if self.total_notes > 0 else 0
         score_surf = self.font_result_sub.render(f"Score : {self.score} / {self.total_notes} Tiles", True, WHITE)
         acc_surf = self.font_result_sub.render(f"Accuracy : {accuracy}%", True, CYAN_GLOW)
-        surface.blit(score_surf, (card_rect.centerx - score_surf.get_width() // 2, card_rect.y + 138))
-        surface.blit(acc_surf, (card_rect.centerx - acc_surf.get_width() // 2, card_rect.y + 174))
+        surface.blit(score_surf, (card_rect.centerx - score_surf.get_width() // 2, card_rect.y + 126))
+        surface.blit(acc_surf, (card_rect.centerx - acc_surf.get_width() // 2, card_rect.y + 160))
 
+        # Render 3 gambar tombol dari folder asset tanpa teks label di bawahnya
         mouse_pos = pygame.mouse.get_pos()
-        buttons = [
-            (self.btn_retry, "MAIN LAGI", (0, 175, 90), (20, 205, 110)),
-            (self.btn_pregame, "PILIH LAGU", (0, 140, 205), (20, 170, 235)),
-            (self.btn_menu, "MAIN MENU", (80, 90, 110), (105, 118, 142)),
+        icon_buttons = [
+            (self.btn_retry, self.icon_replay),
+            (self.btn_pregame, self.icon_pilih_lagu),
+            (self.btn_menu, self.icon_home),
         ]
 
-        for rect, label, col, hover_col in buttons:
-            draw_col = hover_col if rect.collidepoint(mouse_pos) else col
-            pygame.draw.rect(surface, draw_col, rect, border_radius=10)
-            txt = self.font_btn.render(label, True, WHITE)
-            surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
+        for rect, icon_surf in icon_buttons:
+            is_hover = rect.collidepoint(mouse_pos)
+            scale_bonus = 6 if is_hover else 0
+            draw_w = rect.width + scale_bonus
+            draw_h = rect.height + scale_bonus
+            draw_x = rect.centerx - draw_w // 2
+            draw_y = rect.centery - draw_h // 2
+
+            if icon_surf is not None:
+                img_to_draw = (
+                    pygame.transform.smoothscale(icon_surf, (draw_w, draw_h))
+                    if is_hover
+                    else icon_surf
+                )
+                surface.blit(img_to_draw, (draw_x, draw_y))
+            else:
+                pygame.draw.circle(surface, CYAN_BORDER, rect.center, draw_w // 2)
 
     def draw(self, surface, hand_detected, finger_x, finger_y, webcam_surface=None):
         # Gambar latar belakang bgGameplay.jpg
@@ -466,7 +564,7 @@ class GameplayScreen:
 
         # Kotak WEBCAM di panel kanan bawah
         if webcam_surface is not None:
-            cam_scaled = pygame.transform.smoothscale(webcam_surface, (self.webcam_rect.width, self.webcam_rect.height))
+            cam_scaled = pygame.transform.scale(webcam_surface, (self.webcam_rect.width, self.webcam_rect.height))
             surface.blit(cam_scaled, self.webcam_rect.topleft)
             pygame.draw.rect(surface, CYAN_BORDER, self.webcam_rect, width=2)
         else:
