@@ -13,6 +13,9 @@ PLAYLIST = {
     "happy_birthday": {
         "title": "Happy Birthday",
         "artist": "Traditional",
+        "duration": "01:56",
+        "bpm": 90,
+        "genre": "Traditional",
         "audio": os.path.join(SOUNDS_DIR, "happy_birthday.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_happy_birthday.json"),
         "min_gap_ms": 580,   # Jarak minimal antar tile (lebih renggang)
@@ -21,6 +24,9 @@ PLAYLIST = {
     "river_flows": {
         "title": "River Flows in You",
         "artist": "Yiruma",
+        "duration": "02:14",
+        "bpm": 136,
+        "genre": "Classical",
         "audio": os.path.join(SOUNDS_DIR, "river_flows.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_river_flows.json"),
         "min_gap_ms": 680,   # Menyaring arpeggio cepat agar ambil melodi utama saja
@@ -29,6 +35,9 @@ PLAYLIST = {
     "twinkle_star": {
         "title": "Twinkle Twinkle Little Star",
         "artist": "Traditional",
+        "duration": "01:40",
+        "bpm": 100,
+        "genre": "Lullaby",
         "audio": os.path.join(SOUNDS_DIR, "twinkle_star.mp3"),
         "beatmap": os.path.join(SOUNDS_DIR, "beatmap_twinkle.json"),
         "min_gap_ms": 580,
@@ -37,13 +46,49 @@ PLAYLIST = {
 }
 
 
+def _format_duration(seconds):
+    """Mengubah detik menjadi format MM:SS."""
+    total_sec = max(0, int(round(seconds)))
+    minutes, secs = divmod(total_sec, 60)
+    return f"{minutes:02d}:{secs:02d}"
+
+
+def get_audio_metadata(audio_path):
+    """Membaca durasi asli (MM:SS) dan estimasi BPM dari file audio menggunakan librosa."""
+    try:
+        duration_sec = librosa.get_duration(path=audio_path)
+        y, sr = librosa.load(audio_path, sr=22050, duration=30.0)
+        tempo, _ = librosa.beat.beat_track(y=y, sr=sr)
+        bpm_val = int(round(float(np.atleast_1d(tempo)[0])))
+        return _format_duration(duration_sec), bpm_val
+    except Exception:
+        return "02:30", 120
+
+
 def get_playlist():
-    """Mengembalikan daftar lagu terdaftar yang file audionya ada di assets/sounds."""
-    return [
-        {"id": song_id, "title": info["title"], "audio": info["audio"]}
-        for song_id, info in PLAYLIST.items()
-        if os.path.exists(info["audio"])
-    ]
+    """Mengembalikan daftar lagu terdaftar beserta durasi, BPM, dan genre."""
+    playlist_items = []
+    for song_id, info in PLAYLIST.items():
+        if os.path.exists(info["audio"]):
+            duration = info.get("duration")
+            bpm = info.get("bpm")
+
+            # Jika duration atau bpm belum diisi di PLAYLIST, baca otomatis dari file audio
+            if not duration or not bpm:
+                auto_dur, auto_bpm = get_audio_metadata(info["audio"])
+                duration = duration or auto_dur
+                bpm = bpm or auto_bpm
+
+            playlist_items.append({
+                "id": song_id,
+                "title": info["title"],
+                "artist": info.get("artist", ""),
+                "audio": info["audio"],
+                "duration": duration,
+                "bpm": bpm,
+                "genre": info.get("genre", "Piano"),
+            })
+    return playlist_items
 
 
 def get_all_sounds():
