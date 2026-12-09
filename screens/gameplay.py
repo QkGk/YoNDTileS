@@ -463,22 +463,23 @@ class GameplayScreen:
         pygame.draw.rect(surface, icon_color, (start_x + bar_w + gap, start_y, bar_w, bar_h), border_radius=4)
 
     def _draw_countdown(self, surface):
-        """Menampilkan angka hitung mundur 3-2-1 di tengah area permainan."""
+        """Menampilkan angka hitung mundur 3-2-1 tanpa border dengan teks di atasnya."""
         center_x = self.game_area_x + self.game_area_w // 2
         center_y = self.height // 2
 
-        pygame.draw.circle(surface, (12, 22, 36), (center_x, center_y), 72)
-        pygame.draw.circle(surface, CYAN_GLOW, (center_x, center_y), 72, width=4)
-
+        # Render angka hitung mundur di tengah
         count_surf = self.font_countdown.render(str(self.countdown_value), True, WHITE)
-        surface.blit(
-            count_surf,
-            (center_x - count_surf.get_width() // 2, center_y - count_surf.get_height() // 2),
-        )
+        count_x = center_x - count_surf.get_width() // 2
+        count_y = center_y - count_surf.get_height() // 2
 
+        # Render kalimat di atas angka
         sub_text = "Lanjut dalam..." if self.resume_countdown_active else "Bersiap..."
         ready_surf = self.font_result_sub.render(sub_text, True, WHITE)
-        surface.blit(ready_surf, (center_x - ready_surf.get_width() // 2, center_y + 88))
+        ready_x = center_x - ready_surf.get_width() // 2
+        ready_y = count_y - ready_surf.get_height() - 16
+
+        surface.blit(ready_surf, (ready_x, ready_y))
+        surface.blit(count_surf, (count_x, count_y))
 
     def _draw_pause_menu(self, surface):
         """Tampilan overlay Pause saat gameplay dijeda."""
