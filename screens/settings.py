@@ -3,6 +3,8 @@ import pygame
 
 
 class AudioSlider:
+    """Komponen slider audio bergaya desain Figma untuk Pygame."""
+
     def __init__(self, track_start, track_end, top, title, description, initial_value, fonts, colors, handle_img=None):
         self.track_start = track_start
         self.track_end = track_end
@@ -231,7 +233,7 @@ class SettingsScreen:
         return None
 
     def draw(self, surface):
-        # Latar Belakang
+        # 1. Latar Belakang
         if self.bg_image:
             surface.blit(self.bg_image, (0, 0))
         else:
@@ -239,7 +241,7 @@ class SettingsScreen:
 
         mouse_pos = pygame.mouse.get_pos()
 
-        # Garis pemisah vertikal Sidebar
+        # 2. Garis pemisah vertikal Sidebar
         pygame.draw.line(
             surface,
             self.colors["divider"],
@@ -248,7 +250,7 @@ class SettingsScreen:
             1,
         )
 
-        # Tombol Back + Judul "Settings" di Sidebar
+        # 3. Tombol Back + Judul "Settings" di Sidebar
         is_back_hover = self.back_rect.collidepoint(mouse_pos)
         if is_back_hover:
             pygame.draw.rect(surface, self.colors["sidebar_selected"], self.back_rect, border_radius=8)
@@ -264,7 +266,7 @@ class SettingsScreen:
         settings_txt = self.fonts["settings"].render("Settings", True, self.colors["primary"])
         surface.blit(settings_txt, (82, 37))
 
-        # Label "PREFERENCES" & Kategori aktif "Audio"
+        # 4. Label "PREFERENCES" & Kategori aktif "Audio"
         eyebrow_txt = self.fonts["eyebrow"].render("PREFERENCES", True, self.colors["secondary"])
         surface.blit(eyebrow_txt, (32, 118))
 
@@ -279,7 +281,7 @@ class SettingsScreen:
         brand_txt = self.fonts["brand"].render("YoNDtileS", True, self.colors["muted"])
         surface.blit(brand_txt, (32, self.height - 46))
 
-        # Header Konten Kanan ("Audio" + Subjudul + Garis Divider)
+        # 5. Header Konten Kanan ("Audio" + Subjudul + Garis Divider)
         heading_txt = self.fonts["heading"].render("Audio", True, self.colors["primary"])
         surface.blit(heading_txt, (self.content_x, 34))
 
@@ -294,11 +296,11 @@ class SettingsScreen:
             1,
         )
 
-        # Gambar Ketiga Slider Audio
+        # 6. Gambar Ketiga Slider Audio
         for slider in self.sliders:
             slider.draw(surface)
 
-        # Garis Divider Bawah
+        # 7. Garis Divider Bawah
         pygame.draw.line(
             surface,
             self.colors["divider"],

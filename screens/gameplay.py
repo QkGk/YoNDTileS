@@ -8,10 +8,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-try:
-    import core.musicConfig as musicConfig
-except ModuleNotFoundError:
-    import musicConfig  # Fallback jika musicConfig.py berada langsung di folder root
+import core.musicConfig as musicConfig  # pyright: ignore[reportMissingImports]
 
 WHITE = (245, 248, 252)
 BLACK = (10, 15, 24)
@@ -57,6 +54,29 @@ class GameplayScreen:
         self.audio_offset_ms = 0
         self.music_volume = 0.8
 
+        # --- Konfigurasi Tampilan RESULTS (After-Game) ---
+        self.res_bg = "#050a1a"
+        self.res_panel = "#0b1629"
+        self.res_btn_bg = "#081326"
+        self.res_white = "#ffffff"
+        self.res_muted = "#bac9e0"
+        self.res_cyan = "#77e4f0"
+        self.res_border = "#435570"
+
+        self.font_res_display = lambda sz: pygame.font.SysFont(["Goldman", "DejaVu Sans"], sz)
+        self.font_res_mono = lambda sz: pygame.font.SysFont(["JetBrains Mono", "DejaVu Sans Mono"], sz)
+
+        # Tombol navigasi layar RESULTS (skala 1000x600)
+        self.btn_res_back = pygame.Rect(35, 22, 38, 38)
+        self.btn_res_menu = pygame.Rect(58, 505, 195, 50)
+        self.btn_res_tracks = pygame.Rect(270, 505, 245, 50)
+        self.btn_res_replay = pygame.Rect(620, 505, 322, 50)
+
+        # Variabel statistik tambahan (pastikan di-reset ke 0 di fungsi reset/start)
+        self.song_title = "NAMA LAGU"
+        self.max_combo = 0
+        self.accuracy = 0.0
+
         # Proporsi layout sesuai desain: Panel Kiri (22%) | 4 Kolom Game (56%) | Panel Kanan (22%)
         self.side_panel_w = int(round(self.width * 0.22))
         self.game_area_x = self.side_panel_w
@@ -74,6 +94,7 @@ class GameplayScreen:
         # Font bergaya bersih & monospace sesuai desain
         self.font_score_label = pygame.font.SysFont("consolas", max(26, int(self.height * 0.068)), bold=True)
         self.font_score_val = pygame.font.SysFont("consolas", max(32, int(self.height * 0.082)), bold=True)
+        self.font_lives = pygame.font.SysFont("consolas", max(18, int(self.height * 0.036)), bold=True)
         self.font_webcam = pygame.font.SysFont("consolas", max(16, int(self.height * 0.032)), bold=True)
         self.font_countdown = pygame.font.SysFont("arial", 110, bold=True)
         self.font_result_title = pygame.font.SysFont("arial", 44, bold=True)
@@ -87,6 +108,12 @@ class GameplayScreen:
         self.beatmap = []
         self.total_notes = 0
         self.score = 0
+        self.hits = 0           
+        self.combo = 0          
+        self.max_combo = 0      
+        self.accuracy = 0.0
+        self.max_lives = 5
+        self.lives = 5
         self.game_over = False
         self.song_finished = False
         self.music_started = False
@@ -244,6 +271,11 @@ class GameplayScreen:
         self.total_notes = len(self.beatmap)
         self.tiles = []
         self.score = 0
+        self.hits = 0           
+        self.combo = 0          
+        self.max_combo = 0      
+        self.accuracy = 0.0
+        self.lives = self.max_lives
         self.game_over = False
         self.song_finished = False
         self.music_started = False
@@ -280,6 +312,15 @@ class GameplayScreen:
     def handle_event(self, event):
         """Mengembalikan aksi navigasi ('SETTINGS', 'PRE_GAME', 'MAIN_MENU') atau None."""
         is_after_game = self.game_over or self.song_finished
+        if self.game_over or self.song_finished:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if self.btn_res_back.collidepoint(event.pos) or self.btn_res_menu.collidepoint(event.pos):
+                    return "MAIN_MENU"
+                elif self.btn_res_tracks.collidepoint(event.pos):
+                    return "PRE_GAME"
+                elif self.btn_res_replay.collidepoint(event.pos):
+                    return "RESTART"
+            return None
 
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE and not is_after_game:
@@ -391,12 +432,22 @@ class GameplayScreen:
             if hand_detected and tile_rect.collidepoint(finger_x, finger_y):
                 self.tiles.remove(tile)
                 self.score += 1
+                self.hits += 1
+                self.combo += 1
+                self.max_combo = max(self.max_combo, self.combo)
+                if self.total_notes > 0:
+                    self.accuracy = (self.hits / self.total_notes) * 100
                 continue
 
             if tile.y > self.height:
-                self.game_over = True
-                musicConfig.stop_music()
-                break
+                self.tiles.remove(tile)
+                self.combo = 0
+                self.lives -= 1
+                if self.lives <= 0:
+                    self.lives = 0
+                    self.game_over = True
+                    musicConfig.stop_music()
+                    break
 
     def _draw_pause_icon(self, surface):
         """Menggambar ikon dua batang vertikal putih '||' di pojok kiri atas."""
@@ -462,11 +513,17 @@ class GameplayScreen:
             surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
     def _draw_after_game(self, surface):
+<<<<<<< HEAD
         """Tampilan After-Game (Results — Track Complete / Game Over) dengan gambar dari aset."""
+=======
+        """Tampilan layar RESULTS (After-Game) bergaya YoNDtileS."""
+        # 1. Background gelap transparan menutupi area gameplay
+>>>>>>> 51cb10372017f215f52d2300b27f4b545bfd3cfc
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        overlay.fill((10, 16, 26, 210))
+        overlay.fill((5, 10, 26, 235))
         surface.blit(overlay, (0, 0))
 
+<<<<<<< HEAD
         card_w, card_h = 460, 325
         card_rect = pygame.Rect((self.width - card_w) // 2, (self.height - card_h) // 2, card_w, card_h)
         pygame.draw.rect(surface, (20, 32, 48), card_rect, border_radius=16)
@@ -490,9 +547,17 @@ class GameplayScreen:
         acc_surf = self.font_result_sub.render(f"Accuracy : {accuracy}%", True, CYAN_GLOW)
         surface.blit(score_surf, (card_rect.centerx - score_surf.get_width() // 2, card_rect.y + 126))
         surface.blit(acc_surf, (card_rect.centerx - acc_surf.get_width() // 2, card_rect.y + 160))
+=======
+        # Helper render teks
+        def draw_text(value, pos, size, color=self.res_white, display=False, anchor="topleft"):
+            font = self.font_res_display(size) if display else self.font_res_mono(size)
+            img = font.render(str(value), True, color)
+            surface.blit(img, img.get_rect(**{anchor: pos}))
+>>>>>>> 51cb10372017f215f52d2300b27f4b545bfd3cfc
 
         # Render 3 gambar tombol dari folder asset tanpa teks label di bawahnya
         mouse_pos = pygame.mouse.get_pos()
+<<<<<<< HEAD
         icon_buttons = [
             (self.btn_retry, self.icon_replay),
             (self.btn_pregame, self.icon_pilih_lagu),
@@ -516,6 +581,62 @@ class GameplayScreen:
                 surface.blit(img_to_draw, (draw_x, draw_y))
             else:
                 pygame.draw.circle(surface, CYAN_BORDER, rect.center, draw_w // 2)
+=======
+
+        # Helper gambar tombol dengan efek hover CYAN
+        def draw_btn(rect, label, size=18, border=self.res_border, color=self.res_white):
+            if border:
+                pygame.draw.rect(surface, self.res_btn_bg, rect)
+                pygame.draw.rect(surface, border, rect, 1)
+            if label:
+                draw_text(label, rect.center, size, color, display=True, anchor="center")
+            if rect.collidepoint(mouse_pos):
+                pygame.draw.rect(surface, self.res_cyan, rect.inflate(6, 6), 2)
+
+        # 2. Header / Top Bar
+        draw_btn(self.btn_res_back, "<", size=20, border=None)
+        draw_text("RESULTS", (88, 28), 22, display=True)
+        # Posisi brand digeser agar tidak bertabrakan dengan webcam di pojok kanan atas
+        draw_text("YoNDtileS", (790, 30), 20, self.res_muted, anchor="topright")
+
+        # 3. Judul Lagu & Garis Pembatas
+        draw_text("SESSION COMPLETE", (58, 95), 14, self.res_muted)
+        draw_text(self.song_title.upper(), (58, 118), 46, display=True)
+        pygame.draw.line(surface, self.res_border, (58, 185), (942, 185), 1)
+
+        # 4. Panel Skor Kiri
+        panel = pygame.Rect(58, 205, 410, 245)
+        pygame.draw.rect(surface, self.res_panel, panel)
+        pygame.draw.rect(surface, self.res_border, panel, 1)
+
+        # Hitung akurasi & grade
+        acc = getattr(self, "accuracy", 100.0 if self.song_finished else 0.0)
+        combo = getattr(self, "max_combo", 0)
+        status_text = "TRACK CLEARED" if (self.song_finished and acc >= 60) else "TRY AGAIN"
+        grade = "A" if acc >= 90 else ("B" if acc >= 60 else "C")
+
+        draw_text("FINAL SCORE", (82, 225), 14, self.res_muted)
+        draw_text(self.score, (78, 250), 82)
+        pygame.draw.line(surface, self.res_cyan, (82, 362), (444, 362), 2)
+        draw_text(status_text, (82, 385), 20, display=True)
+        draw_text(grade, (440, 376), 42, self.res_cyan, display=True, anchor="topright")
+
+        # 5. Panel Performa Kanan
+        draw_text("PERFORMANCE", (495, 205), 14, self.res_muted)
+        stats = [
+            (495, f"{acc:.1f}%", "ACCURACY"),
+            (735, combo, "MAX COMBO"),
+        ]
+        for x, val, lbl in stats:
+            draw_text(val, (x, 232), 34)
+            draw_text(lbl, (x, 280), 14, self.res_muted)
+        pygame.draw.line(surface, self.res_border, (495, 315), (942, 315), 1)
+
+        # 6. Tombol Aksi Bawah
+        draw_btn(self.btn_res_menu, "MAIN MENU", size=17, border=self.res_border, color=self.res_muted)
+        draw_btn(self.btn_res_tracks, "CHOOSE TRACK", size=19, border=self.res_white, color=self.res_white)
+        draw_btn(self.btn_res_replay, "PLAY AGAIN  >", size=24, border=None, color=self.res_white)
+>>>>>>> 51cb10372017f215f52d2300b27f4b545bfd3cfc
 
     def draw(self, surface, hand_detected, finger_x, finger_y, webcam_surface=None):
         # Gambar latar belakang bgGameplay.jpg
@@ -561,6 +682,27 @@ class GameplayScreen:
 
         surface.blit(score_label, (right_panel_cx - score_label.get_width() // 2, int(self.height * 0.085)))
         surface.blit(score_text, (right_panel_cx - score_text.get_width() // 2, int(self.height * 0.19)))
+
+        # Indikator Nyawa (LIVES) di bawah SCORE
+        lives_y = int(self.height * 0.31)
+        lives_label = self.font_lives.render(f"Nyawa: {self.lives}/{self.max_lives}", True, WHITE)
+        surface.blit(lives_label, (right_panel_cx - lives_label.get_width() // 2, lives_y))
+
+        pip_gap = 8
+        pip_w = max(18, int((self.side_panel_w * 0.72 - (pip_gap * (self.max_lives - 1))) / self.max_lives))
+        pip_h = 12
+        total_pips_w = (pip_w * self.max_lives) + (pip_gap * (self.max_lives - 1))
+        start_pip_x = right_panel_cx - total_pips_w // 2
+        pip_y = lives_y + lives_label.get_height() + 8
+
+        for i in range(self.max_lives):
+            pip_rect = pygame.Rect(start_pip_x + i * (pip_w + pip_gap), pip_y, pip_w, pip_h)
+            if i < self.lives:
+                pip_col = GREEN if self.lives > 2 else RED
+                pygame.draw.rect(surface, pip_col, pip_rect, border_radius=3)
+            else:
+                pygame.draw.rect(surface, (45, 55, 70), pip_rect, border_radius=3)
+            pygame.draw.rect(surface, WHITE, pip_rect, width=1, border_radius=3)
 
         # Kotak WEBCAM di panel kanan bawah
         if webcam_surface is not None:
