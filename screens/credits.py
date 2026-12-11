@@ -1,22 +1,15 @@
-import os
 import pygame
+from screens.layar_dasar import LayarDasar
 
 
-class CreditsScreen:
+class CreditsScreen(LayarDasar):
     def __init__(self, screen_width, screen_height):
-        self.width = screen_width
-        self.height = screen_height
+        super().__init__(screen_width, screen_height)
         self.font_title = pygame.font.SysFont("arial", 42, bold=True)
         self.font_text = pygame.font.SysFont("arial", 24)
         self.font_btn = pygame.font.SysFont("arial", 22, bold=True)
         self.back_rect = pygame.Rect(40, self.height - 80, 160, 48)
-
-        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        bg_path = os.path.join(base_dir, "assets", "images", "bgMainMenu.jpg")
-        raw_bg = pygame.image.load(bg_path).convert()
-        self.bg_image = pygame.transform.scale(raw_bg, (self.width, self.height))
-
-        self.font_title = pygame.font.SysFont("arial", 42, bold=True)
+        self.bg_image = self.muat_background("bgMainMenu.jpg")
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
@@ -28,9 +21,7 @@ class CreditsScreen:
 
     def draw(self, surface):
         surface.blit(self.bg_image, (0, 0))
-        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 210))
-        surface.blit(overlay, (0, 0))
+        self.gambar_overlay_gelap(surface, alpha=210)
 
         mouse_pos = pygame.mouse.get_pos()
 

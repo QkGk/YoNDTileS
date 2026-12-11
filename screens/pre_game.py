@@ -1,24 +1,17 @@
 from pathlib import Path
-import sys
 import pygame
-
-# Tambahkan root proyek ke sys.path agar 'import core.musicConfig' selalu ditemukan
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+from screens.layar_dasar import LayarDasar
 
 try:
     import core.musicConfig as musicConfig
 except ModuleNotFoundError:
-    import musicConfig  # Fallback jika musicConfig.py berada langsung di folder root
+    import musicConfig
 
 
-class PreGameScreen:
+class PreGameScreen(LayarDasar):
     def __init__(self, screen_width, screen_height):
-        self.width = screen_width
-        self.height = screen_height
+        super().__init__(screen_width, screen_height)
 
-        # Warna dasar tampilan & elemen UI sesuai desain
         self.bg_color = (12, 20, 34)
         self.white = (245, 248, 255)
         self.muted_text = (115, 138, 165)
@@ -31,17 +24,17 @@ class PreGameScreen:
         self.bar_black = (4, 6, 12)
         self.bar_border = (95, 110, 130)
 
-        # Font UI
         self.font_title = pygame.font.SysFont("consolas", 22, bold=True)
         self.font_title_compact = pygame.font.SysFont("consolas", 18, bold=True)
         self.font_meta = pygame.font.SysFont("consolas", 12, bold=True)
         self.font_num = pygame.font.SysFont("consolas", 13, bold=True)
         self.font_start = pygame.font.SysFont("consolas", 46, bold=True)
 
-        # Muat gambar background bgPregame_2 dari folder asset
-        self.bg_surface = self._build_background()
+        self.bg_surface = self.muat_background(
+            ["bgPregame_2.jpg", "bgPregame_2.jpeg", "bgPregame_2.png"],
+            fallback_color=self.bg_color,
+        )
 
-        # Muat foto kotak thumbnail (icon1, icon2, icon3) dari folder asset
         self.card_icons = [
             self._load_thumbnail_asset("icon1"),
             self._load_thumbnail_asset("icon2"),
@@ -53,7 +46,6 @@ class PreGameScreen:
         self.song_cards = []
         self.scroll_offset = 0
 
-        # Area tombol BACK bulat putih di pojok kiri atas
         self.back_center = (int(self.width * 0.045), int(self.height * 0.082))
         self.back_radius = int(self.height * 0.042)
         self.back_rect = pygame.Rect(
@@ -63,7 +55,6 @@ class PreGameScreen:
             (self.back_radius + 6) * 2,
         )
 
-        # Area tombol START >> menyudut miring di pojok kanan bawah
         start_w = int(self.width * 0.45)
         start_h = int(self.height * 0.13)
         self.start_rect = pygame.Rect(
@@ -75,38 +66,13 @@ class PreGameScreen:
 
         self.refresh_songs()
 
-    def _build_background(self):
-        """Memuat gambar bgPregame_2 dari folder asset (mendukung .jpg, .jpeg, .png)."""
-        search_dirs = [
-            ROOT_DIR / "asset",
-            ROOT_DIR / "assets",
-            ROOT_DIR / "assets" / "images",
-            ROOT_DIR / "public" / "assets" / "python",
-            ROOT_DIR,
-            Path("asset"),
-            Path("."),
-        ]
-        filenames = ["bgPregame_2.jpg", "bgPregame_2.jpeg", "bgPregame_2.png"]
-
-        for folder in search_dirs:
-            for fname in filenames:
-                img_path = folder / fname
-                if img_path.exists():
-                    bg = pygame.image.load(str(img_path)).convert()
-                    return pygame.transform.smoothscale(bg, (self.width, self.height))
-
-        surf = pygame.Surface((self.width, self.height))
-        surf.fill(self.bg_color)
-        return surf
-
     def _load_thumbnail_asset(self, base_name):
-        """Memuat gambar icon1 / icon2 / icon3 dari folder asset (mendukung .png, .jpg, .jpeg, .webp)."""
         search_dirs = [
-            ROOT_DIR / "asset",
-            ROOT_DIR / "assets",
-            ROOT_DIR / "assets" / "images",
-            ROOT_DIR / "public" / "assets" / "python",
-            ROOT_DIR,
+            self.root_dir / "asset",
+            self.root_dir / "assets",
+            self.root_dir / "assets" / "images",
+            self.root_dir / "public" / "assets" / "python",
+            self.root_dir,
             Path("asset"),
             Path("."),
         ]
@@ -120,7 +86,6 @@ class PreGameScreen:
         return None
 
     def _fit_cover_image(self, img_surf, target_w, target_h):
-        """Menyesuaikan gambar ke kotak persegi secara proporsional (center crop) tanpa gepeng."""
         iw, ih = img_surf.get_size()
         scale = max(target_w / max(1, iw), target_h / max(1, ih))
         new_w = max(1, int(round(iw * scale)))
@@ -132,7 +97,6 @@ class PreGameScreen:
         return scaled.subsurface((crop_x, crop_y, target_w, target_h)).copy()
 
     def refresh_songs(self):
-        """Memuat ulang daftar lagu dan menyusun kartu di sisi kiri layar."""
         self.songs = musicConfig.get_playlist()
         if self.songs and self.selected_song_id is None:
             self.selected_song_id = self.songs[0]["id"]
@@ -185,7 +149,6 @@ class PreGameScreen:
         return (None, None)
 
     def _draw_top_bar(self, surface, mouse_pos):
-        """Menggambar bilah hitam menyudut di bagian atas dan tombol BACK bulat putih."""
         top_strip_h = int(self.height * 0.095)
         pygame.draw.rect(surface, (8, 12, 22), (0, 0, self.width, top_strip_h))
         pygame.draw.line(surface, self.bar_border, (0, top_strip_h), (self.width, top_strip_h), 1)
@@ -214,7 +177,6 @@ class PreGameScreen:
         pygame.draw.lines(surface, self.bar_black, False, chevron_pts, max(4, circle_r // 6))
 
     def _draw_start_button(self, surface, mouse_pos):
-        """Menggambar panel tombol START >> bersudut miring di pojok kanan bawah."""
         is_enabled = self.selected_song_id is not None
         is_hover = is_enabled and self.start_rect.collidepoint(mouse_pos)
 
@@ -257,11 +219,9 @@ class PreGameScreen:
             pygame.draw.lines(surface, txt_col, False, pts, 4)
 
     def draw(self, surface):
-        # Gambar latar belakang bgPregame_2
         surface.blit(self.bg_surface, (0, 0))
         mouse_pos = pygame.mouse.get_pos()
 
-        # Daftar kartu lagu di sisi kiri
         if not self.song_cards:
             empty_txt = self.font_title.render("Tidak ada lagu di assets/sounds", True, (255, 110, 110))
             surface.blit(empty_txt, (40, 220))
@@ -289,7 +249,6 @@ class PreGameScreen:
                 else:
                     pygame.draw.rect(surface, (42, 62, 88), rect, width=1)
 
-                # Kotak thumbnail di sisi kiri kartu + isi foto icon1, icon2, icon3
                 thumb_margin = int(rect.height * 0.17)
                 thumb_size = rect.height - (thumb_margin * 2)
                 thumb_rect = pygame.Rect(rect.x + thumb_margin, rect.y + thumb_margin, thumb_size, thumb_size)
@@ -303,13 +262,11 @@ class PreGameScreen:
                 border_col = self.accent_cyan if is_selected else self.thumb_border
                 pygame.draw.rect(surface, border_col, thumb_rect, width=1)
 
-                # Nomor urut 01, 02, 03
                 num_col = self.accent_cyan if is_selected else self.muted_text
                 num_surf = self.font_num.render(f"{idx + 1:02d}", True, num_col)
                 num_x = rect.right - num_surf.get_width() - 24
                 surface.blit(num_surf, (num_x, rect.y + 14))
 
-                # Teks Title dan Track length / BPM / Genre (tanpa Sub-title)
                 text_x = thumb_rect.right + 20
                 max_title_w = (num_x - 12) - text_x
                 title_text = song.get("title", "Title")

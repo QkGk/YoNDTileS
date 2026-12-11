@@ -1,17 +1,13 @@
-import os
 import pygame
+from screens.layar_dasar import LayarDasar
 import core.musicConfig as musicConfig
 
 
-class PlaylistScreen:
+class PlaylistScreen(LayarDasar):
     def __init__(self, screen_width, screen_height):
-        self.width = screen_width
-        self.height = screen_height
+        super().__init__(screen_width, screen_height)
 
-        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        bg_path = os.path.join(base_dir, "assets", "images", "bgMainMenu.jpg")
-        raw_bg = pygame.image.load(bg_path).convert()
-        self.bg_image = pygame.transform.scale(raw_bg, (self.width, self.height))
+        self.bg_image = self.muat_background("bgMainMenu.jpg")
 
         self.bg_color = (26, 32, 46)
         self.card_color = (42, 52, 74)
@@ -62,13 +58,11 @@ class PlaylistScreen:
             return "MAIN_MENU"
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            # Klik lagu untuk memutar
             for idx, _, rect in self.track_rects:
                 if rect.collidepoint(event.pos):
                     self._play_track(idx)
                     return None
 
-            # Tombol Pause / Resume
             if self.play_pause_rect.collidepoint(event.pos) and self.current_index is not None:
                 if self.is_paused:
                     pygame.mixer.music.unpause()
@@ -77,13 +71,11 @@ class PlaylistScreen:
                     pygame.mixer.music.pause()
                     self.is_paused = True
 
-            # Tombol Stop
             if self.stop_rect.collidepoint(event.pos):
                 musicConfig.stop_music()
                 self.current_index = None
                 self.is_paused = False
 
-            # Tombol Back
             if self.back_rect.collidepoint(event.pos):
                 musicConfig.stop_music()
                 self.current_index = None
@@ -94,11 +86,8 @@ class PlaylistScreen:
 
     def draw(self, surface):
         surface.blit(self.bg_image, (0, 0))
+        self.gambar_overlay_gelap(surface, alpha=210)
         mouse_pos = pygame.mouse.get_pos()
-
-        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 210))
-        surface.blit(overlay, (0, 0))
 
         title = self.font_title.render("PLAYLIST LAGU", True, self.white)
         sub = self.font_sub.render("Klik lagu dari folder assets/sounds untuk memutar", True, self.gray)
@@ -126,7 +115,6 @@ class PlaylistScreen:
                     st_surf = self.font_sub.render(status, True, self.cyan)
                     surface.blit(st_surf, (rect.right - st_surf.get_width() - 22, rect.centery - st_surf.get_height() // 2))
 
-        # Kontrol Bawah
         back_col = (95, 105, 125) if self.back_rect.collidepoint(mouse_pos) else (70, 78, 95)
         pygame.draw.rect(surface, back_col, self.back_rect, border_radius=10)
         b_txt = self.font_btn.render("< BACK", True, self.white)
