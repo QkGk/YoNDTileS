@@ -392,7 +392,7 @@ class GameplayScreen(LayarDasar):
                     self.accuracy = (self.hits / self.total_notes) * 100
                 continue
 
-            # Jika tile terlewat melewati batas bawah layar -> nyawa berkurang 1
+            # Jika tile terlewat melewati batas bawah layar, nyawa berkurang 1
             if tile.y > self.height:
                 self.tiles.remove(tile)
                 self.combo = 0
