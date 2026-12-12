@@ -4,11 +4,15 @@ import core.musicConfig as musicConfig
 
 
 class PlaylistScreen(LayarDasar):
+    """Child Class untuk halaman pemutar musik (Playlist) dari folder assets/sounds."""
+
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)
 
+        # Memuat background lewat method warisan LayarDasar
         self.bg_image = self.muat_background("bgMainMenu.jpg")
 
+        # Palet warna kartu lagu & kontrol
         self.bg_color = (26, 32, 46)
         self.card_color = (42, 52, 74)
         self.card_hover = (58, 72, 102)
@@ -27,6 +31,7 @@ class PlaylistScreen(LayarDasar):
         self.current_index = None
         self.is_paused = False
 
+        # Tombol kontrol navigasi bawah (Back, Pause/Resume, Stop)
         self.back_rect = pygame.Rect(40, self.height - 80, 160, 48)
         self.play_pause_rect = pygame.Rect(self.width // 2 - 140, self.height - 80, 135, 48)
         self.stop_rect = pygame.Rect(self.width // 2 + 15, self.height - 80, 135, 48)
@@ -34,6 +39,7 @@ class PlaylistScreen(LayarDasar):
         self.refresh_tracks()
 
     def refresh_tracks(self):
+        """Memindai daftar file audio dan menyusun tombol kartu daftar lagu."""
         self.tracks = musicConfig.get_all_sounds()
         self.track_rects = []
         card_w = 600
@@ -46,12 +52,14 @@ class PlaylistScreen(LayarDasar):
             self.track_rects.append((idx, track, rect))
 
     def _play_track(self, idx):
+        """Memutar lagu berdasarkan indeks kartu yang dipilih."""
         track = self.tracks[idx]
         musicConfig.play_audio_file(track["path"], volume=0.85)
         self.current_index = idx
         self.is_paused = False
 
     def handle_event(self, event):
+        """Menangani klik pemilihan lagu, tombol Pause/Resume, Stop, dan tombol Back."""
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             musicConfig.stop_music()
             self.current_index = None
@@ -85,6 +93,7 @@ class PlaylistScreen(LayarDasar):
         return None
 
     def draw(self, surface):
+        """Merender tampilan halaman playlist beserta status lagu yang sedang diputar."""
         surface.blit(self.bg_image, (0, 0))
         self.gambar_overlay_gelap(surface, alpha=210)
         mouse_pos = pygame.mouse.get_pos()
@@ -115,6 +124,7 @@ class PlaylistScreen(LayarDasar):
                     st_surf = self.font_sub.render(status, True, self.cyan)
                     surface.blit(st_surf, (rect.right - st_surf.get_width() - 22, rect.centery - st_surf.get_height() // 2))
 
+        # Render tombol kontrol bagian bawah
         back_col = (95, 105, 125) if self.back_rect.collidepoint(mouse_pos) else (70, 78, 95)
         pygame.draw.rect(surface, back_col, self.back_rect, border_radius=10)
         b_txt = self.font_btn.render("< BACK", True, self.white)
