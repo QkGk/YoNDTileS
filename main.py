@@ -129,16 +129,19 @@ def main():
                 elif action in screens:
                     current_state = action
 
-        # --- C. Pembaruan Logika & Rendering Layar (Polymorphism pada update & draw) ---
-        if current_state == "GAMEPLAY":
-            screens["GAMEPLAY"].update(hand_detected, finger_x, finger_y)
-            screens["GAMEPLAY"].draw(screen, hand_detected, finger_x, finger_y, webcam_surface)
-        else:
-            active_screen.update()
-            active_screen.draw(screen)
+# --- C. Pembaruan Logika & Rendering Layar (Pure Polymorphism) ---
+# --- C. Pembaruan Logika & Rendering Layar (Pure Polymorphism) ---
+        frame_context = {
+            "hand_detected": hand_detected,
+            "finger_x": finger_x,
+            "finger_y": finger_y,
+            "webcam_surface": webcam_surface,
+        }
+        active_screen.update(**frame_context)
+        active_screen.draw(screen, **frame_context)
 
-        pygame.display.flip()  # Memperbarui seluruh tampilan layar
-        clock.tick(60)         # Membatasi kecepatan frame maksimal 60 FPS
+        pygame.display.flip()  # WAJIB ada agar hasil draw tampil ke layar
+        clock.tick(60)
 
     # --- D. Pembersihan Resource Saat Aplikasi Ditutup ---
     musicConfig.stop_music()
