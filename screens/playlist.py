@@ -1,448 +1,734 @@
+import math
+import os
+import sys
 from pathlib import Path
-import random
 import pygame
-from screens.layar_dasar import LayarDasar
+
+# Tambahkan root proyek ke sys.path agar 'import core.musicConfig' selalu ditemukan
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 try:
-    import core.musicConfig as musicConfig
-except ModuleNotFoundError:
-    import musicConfig
+    import core.musicConfig as musicConfig  # pyright: ignore[reportMissingImports]
+except ImportError:
+    import musicConfig  # pyright: ignore[reportMissingImports]
 
 
-def format_waktu(detik):
-    """Mengubah jumlah detik menjadi format MM:SS (contoh: 70 -> '01:10')."""
-    detik = max(0, int(detik))
-    menit = detik // 60
-    sisa_detik = detik % 60
-    return f"{menit:02d}:{sisa_detik:02d}"
+# --- PALET WARNA (Disesuaikan dari CSS & SVG) ---
+BG_BASE = (6, 19, 44)                  # #06132c
+TEXT_PRIMARY = (240, 250, 255)         # #f0faff
+TEXT_SECONDARY = (158, 191, 219)       # #9ebfdb
+BADGE_TEXT = (204, 235, 255)           # #ccebff
+BADGE_BG = (61, 125, 199, 140)         # rgba(61, 125, 199, 0.55)
+
+BACK_BTN_FILL = (33, 99, 186, 158)     # #2163BA @ 62%
+BACK_BTN_STROKE = (204, 235, 255, 179) # #CCEBFF @ 70%
+
+CARD_BG = (6, 31, 59, 184)             # rgba(6, 31, 59, 0.72)
+CARD_HOVER_BG = (10, 42, 76, 210)
+CARD_BORDER = (97, 184, 219, 87)       # rgba(97, 184, 219, 0.34)
+
+SEL_CARD_BG = (14, 46, 82, 230)        # rgba(14, 46, 82, 0.90)
+CYAN_NEON = (99, 240, 255)             # #63f0ff
+CYAN_GLOW = (36, 217, 255)
+
+BTN_BG = (6, 56, 89, 220)              # rgba(6, 56, 89, 0.86)
+BTN_BORDER = (82, 184, 214, 179)       # rgba(82, 184, 214, 0.7)
+SEL_BTN_BG = (6, 56, 89, 255)          # #063859
+
+RAIL_BG = (77, 120, 148)               # #4d7894
+COVER_BORDER = (178, 214, 242, 158)    # rgba(178, 214, 242, 0.62)
 
 
-class SongPlayerCard:
-    """Kelas komponen kartu pemutar lagu sesuai desain UI (OOP Composition)."""
+# Metadata bawaan (digunakan untuk melengkapi file audio dari musicConfig)
+DEFAULT_METADATA = {
+    "happy birthday": {"duration": 116, "initial_time": 38, "bpm": 90, "genre": "Traditional", "accent": (72, 168, 235)},
+    "river flows in you": {"duration": 134, "initial_time": 42, "bpm": 136, "genre": "Classical", "accent": (99, 240, 255)},
+    "twinkle twinkle little star": {"duration": 100, "initial_time": 29, "bpm": 100, "genre": "Lullaby", "accent": (125, 196, 255)},
+    "canon in d": {"duration": 195, "initial_time": 68, "bpm": 80, "genre": "Classical", "accent": (88, 150, 230)},
+}
 
-    def __init__(self, index, track_info, rect, icon_surf, fonts):
-        self.index = index
-        self.track = track_info
-        self.rect = rect
-        self.icon_surf = icon_surf
-        self.fonts = fonts
 
-        # Hitung durasi asli file audio menggunakan pygame.mixer.Sound
-        self.duration_sec = self._get_audio_duration(track_info.get("path", ""))
+def format_time(seconds: float) -> str:
+    seconds = max(0, int(seconds))
+    minutes = seconds // 60
+    remainder = seconds % 60
+    return f"{minutes:02d}:{remainder:02d}"
 
-        # Tata letak thumbnail di sisi kiri kartu
-        pad = 16
-        thumb_size = rect.height - (pad * 2)
-        self.thumb_rect = pygame.Rect(rect.x + pad, rect.y + pad, thumb_size, thumb_size)
 
-        # Area konten kanan (judul, progress bar, durasi, dan 5 tombol kontrol)
-        self.content_x = self.thumb_rect.right + 22
-        self.bar_width = int(rect.width * 0.54)
-        self.bar_y = rect.y + 58
-        self.bar_rect = pygame.Rect(self.content_x, self.bar_y - 8, self.bar_width, 18)
-
-        # Posisi 5 tombol kontrol di bawah progress bar: Repeat, Prev, Play/Pause, Next, Shuffle
-        ctrl_y = rect.y + 92
-        btn_size = 28
-        positions = [
-            ("repeat", self.content_x + 12),
-            ("prev", self.content_x + int(self.bar_width * 0.27)),
-            ("play_pause", self.content_x + int(self.bar_width * 0.50)),
-            ("next", self.content_x + int(self.bar_width * 0.73)),
-            ("shuffle", self.content_x + self.bar_width - 10),
-        ]
-        self.buttons = {
-            name: pygame.Rect(cx - btn_size // 2, ctrl_y - btn_size // 2, btn_size, btn_size)
-            for name, cx in positions
-        }
-
-    def _get_audio_duration(self, audio_path):
-        """Membaca durasi asli file audio (.mp3/.wav/.ogg) dalam satuan detik."""
+def parse_duration(value, default: float = 120.0) -> float:
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        text = value.strip()
+        if ":" in text:
+            parts = text.split(":")
+            try:
+                if len(parts) == 2:
+                    return int(parts[0]) * 60 + float(parts[1])
+                if len(parts) == 3:
+                    return int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2])
+            except ValueError:
+                return default
         try:
-            if audio_path and Path(audio_path).exists():
-                snd = pygame.mixer.Sound(str(audio_path))
-                return snd.get_length()
-        except Exception:
-            pass
-        return 0.0
-
-    def _fit_cover_image(self, img_surf, target_w, target_h):
-        """Menyesuaikan gambar thumbnail ke kotak persegi tanpa gepeng."""
-        iw, ih = img_surf.get_size()
-        scale = max(target_w / max(1, iw), target_h / max(1, ih))
-        new_w = max(1, int(round(iw * scale)))
-        new_h = max(1, int(round(ih * scale)))
-        scaled = pygame.transform.smoothscale(img_surf, (new_w, new_h))
-        crop_x = (new_w - target_w) // 2
-        crop_y = (new_h - target_h) // 2
-        return scaled.subsurface((crop_x, crop_y, target_w, target_h)).copy()
-
-    def check_click(self, pos):
-        """Mengecek apakah pengguna mengklik tombol kontrol, progress bar, atau kartu."""
-        for name, btn_rect in self.buttons.items():
-            if btn_rect.collidepoint(pos):
-                return ("BUTTON", name)
-
-        if self.bar_rect.collidepoint(pos):
-            ratio = (pos[0] - self.content_x) / max(1, self.bar_width)
-            ratio = max(0.0, min(1.0, ratio))
-            return ("SEEK", ratio)
-
-        if self.rect.collidepoint(pos):
-            return ("CARD", None)
-
-        return (None, None)
-
-    def _draw_icons(self, surface, is_playing, is_paused, repeat_on, shuffle_on, mouse_pos):
-        """Menggambar 5 ikon pemutar musik vektor (Repeat, Prev, Play/Pause, Next, Shuffle)."""
-        white = (245, 248, 255)
-        cyan = (40, 215, 250)
-        muted = (195, 205, 220)
-
-        # 1. Ikon Repeat (kiri)
-        r_rect = self.buttons["repeat"]
-        r_col = cyan if repeat_on else (white if r_rect.collidepoint(mouse_pos) else muted)
-        cx, cy = r_rect.center
-        pygame.draw.arc(surface, r_col, (cx - 8, cy - 5, 16, 10), 0.3, 2.8, 2)
-        pygame.draw.arc(surface, r_col, (cx - 8, cy - 5, 16, 10), 3.4, 5.9, 2)
-        pygame.draw.polygon(surface, r_col, [(cx + 8, cy - 2), (cx + 5, cy - 6), (cx + 10, cy - 6)])
-        pygame.draw.polygon(surface, r_col, [(cx - 8, cy + 2), (cx - 5, cy + 6), (cx - 10, cy + 6)])
-        if repeat_on:
-            pygame.draw.circle(surface, cyan, (cx, cy + 10), 2)
-
-        # 2. Ikon Previous (|<)
-        p_rect = self.buttons["prev"]
-        p_col = cyan if p_rect.collidepoint(mouse_pos) else white
-        cx, cy = p_rect.center
-        pygame.draw.rect(surface, p_col, (cx - 8, cy - 8, 3, 16))
-        pygame.draw.polygon(surface, p_col, [(cx - 4, cy), (cx + 8, cy - 8), (cx + 8, cy + 8)])
-
-        # 3. Ikon Play (▶) atau Pause (||)
-        pp_rect = self.buttons["play_pause"]
-        pp_col = cyan if pp_rect.collidepoint(mouse_pos) else white
-        cx, cy = pp_rect.center
-        if is_playing and not is_paused:
-            # Gambar dua batang vertikal Pause (||) saat lagu sedang berjalan
-            pygame.draw.rect(surface, pp_col, (cx - 7, cy - 9, 5, 18), border_radius=1)
-            pygame.draw.rect(surface, pp_col, (cx + 2, cy - 9, 5, 18), border_radius=1)
-        else:
-            # Gambar segitiga Play (▶) saat lagu berhenti atau dijeda
-            pygame.draw.polygon(surface, pp_col, [(cx - 6, cy - 9), (cx - 6, cy + 9), (cx + 9, cy)])
-
-        # 4. Ikon Next (>|)
-        n_rect = self.buttons["next"]
-        n_col = cyan if n_rect.collidepoint(mouse_pos) else white
-        cx, cy = n_rect.center
-        pygame.draw.polygon(surface, n_col, [(cx - 8, cy - 8), (cx - 8, cy + 8), (cx + 4, cy)])
-        pygame.draw.rect(surface, n_col, (cx + 5, cy - 8, 3, 16))
-
-        # 5. Ikon Shuffle (kanan)
-        s_rect = self.buttons["shuffle"]
-        s_col = cyan if shuffle_on else (white if s_rect.collidepoint(mouse_pos) else muted)
-        cx, cy = s_rect.center
-        pygame.draw.lines(surface, s_col, False, [(cx - 8, cy - 4), (cx - 2, cy - 4), (cx + 3, cy + 4), (cx + 8, cy + 4)], 2)
-        pygame.draw.lines(surface, s_col, False, [(cx - 8, cy + 4), (cx - 2, cy + 4), (cx + 3, cy - 4), (cx + 8, cy - 4)], 2)
-        pygame.draw.polygon(surface, s_col, [(cx + 9, cy - 4), (cx + 5, cy - 7), (cx + 5, cy - 1)])
-        pygame.draw.polygon(surface, s_col, [(cx + 9, cy + 4), (cx + 5, cy + 1), (cx + 5, cy + 7)])
-        if shuffle_on:
-            pygame.draw.circle(surface, cyan, (cx, cy + 10), 2)
-
-    def draw(self, surface, is_playing, is_paused, current_sec, repeat_on, shuffle_on, mouse_pos):
-        """Merender satu kartu pemutar lagu lengkap."""
-        # Latar belakang kartu biru navy gelap
-        card_bg = (24, 38, 68) if is_playing else (20, 32, 58)
-        pygame.draw.rect(surface, card_bg, self.rect)
-        if is_playing:
-            pygame.draw.rect(surface, (40, 210, 250), self.rect, width=1)
-
-        # Thumbnail gambar lagu di kiri
-        pygame.draw.rect(surface, (30, 48, 78), self.thumb_rect)
-        if self.icon_surf is not None:
-            fitted = self._fit_cover_image(self.icon_surf, self.thumb_rect.width, self.thumb_rect.height)
-            surface.blit(fitted, self.thumb_rect.topleft)
-
-        # Judul lagu
-        title_surf = self.fonts["title"].render(self.track["title"], True, (245, 248, 255))
-        surface.blit(title_surf, (self.content_x, self.rect.y + 18))
-
-        # Hitung rasio progress lagu saat ini (0.0 sampai 1.0)
-        elapsed = current_sec if is_playing else 0.0
-        progress = min(1.0, elapsed / self.duration_sec) if self.duration_sec > 0 else 0.0
-
-        # Garis progress bar putih & titik indikator hijau
-        bar_end_x = self.content_x + self.bar_width
-        knob_x = int(self.content_x + self.bar_width * progress)
-
-        pygame.draw.line(surface, (235, 240, 245), (self.content_x, self.bar_y), (bar_end_x, self.bar_y), 2)
-        if knob_x > self.content_x:
-            pygame.draw.line(surface, (46, 175, 105), (self.content_x, self.bar_y), (knob_x, self.bar_y), 3)
-        pygame.draw.circle(surface, (46, 175, 105), (knob_x, self.bar_y), 4)
-
-        # Teks durasi di sebelah kanan progress bar (contoh: 01:10 / 02:35)
-        total_str = format_waktu(self.duration_sec)
-        if is_playing:
-            dur_text = f"{format_waktu(elapsed)} / {total_str}"
-        else:
-            dur_text = total_str
-
-        dur_surf = self.fonts["time"].render(dur_text, True, (235, 240, 248))
-        surface.blit(dur_surf, (bar_end_x + 18, self.bar_y - dur_surf.get_height() // 2))
-
-        # Gambar 5 tombol kontrol di bagian bawah kartu
-        self._draw_icons(surface, is_playing, is_paused, repeat_on, shuffle_on, mouse_pos)
+            return float(text)
+        except ValueError:
+            return default
+    return default
 
 
-class PlaylistScreen(LayarDasar):
-    """Child Class untuk halaman Playlist interaktif dengan kontrol pemutar musik di tiap kartu."""
+class PlaylistScreen:
+    def __init__(self, screen_width: int, screen_height: int):
+        ...
 
-    def __init__(self, screen_width, screen_height):
-        super().__init__(screen_width, screen_height)
 
-        # Warna & font sesuai tema PreGame / Playlist
-        self.bar_black = (4, 6, 12)
-        self.bar_border = (95, 110, 130)
-        self.accent_cyan = (40, 210, 250)
+class PlaylistScreen:
+    def __init__(self, screen_width: int, screen_height: int):
+        self.width = screen_width
+        self.height = screen_height
 
-        self.fonts = {
-            "title": pygame.font.SysFont("consolas", 20, bold=True),
-            "time": pygame.font.SysFont("consolas", 13, bold=True),
-        }
+        # Font (Inter dengan fallback ke Segoe UI / Arial)
+        font_family = "inter,segoe ui,arial"
+        self.font_header = pygame.font.SysFont(font_family, 22, bold=True)
+        self.font_badge = pygame.font.SysFont(font_family, 11, bold=True)
+        self.font_back = pygame.font.SysFont(font_family, 30)
 
-        # Gunakan background bertema not balok biru yang sama seperti di gambar
-        self.bg_image = self.muat_background(
-            ["bgPregame_2.jpg", "bgPregame_2.jpeg", "bgPregame_2.png", "bgMainMenu.jpg"]
-        )
+        self.font_title_sm = pygame.font.SysFont(font_family, 14, bold=True)
+        self.font_meta_sm = pygame.font.SysFont(font_family, 10)
 
-        # Muat thumbnail icon1, icon2, icon3 dari folder aset
-        self.card_icons = [
-            self._load_thumbnail_asset("icon1"),
-            self._load_thumbnail_asset("icon2"),
-            self._load_thumbnail_asset("icon3"),
-        ]
+        self.font_title_lg = pygame.font.SysFont(font_family, 21, bold=True)
+        self.font_meta_lg = pygame.font.SysFont(font_family, 12)
+        self.font_time = pygame.font.SysFont(font_family, 10)
 
-        # Tombol BACK bulat putih di pojok kiri atas
-        self.back_center = (int(self.width * 0.045), int(self.height * 0.082))
-        self.back_radius = int(self.height * 0.042)
-        self.back_rect = pygame.Rect(
-            self.back_center[0] - self.back_radius - 6,
-            self.back_center[1] - self.back_radius - 6,
-            (self.back_radius + 6) * 2,
-            (self.back_radius + 6) * 2,
-        )
+        # State Playlist & Audio
+        self.tracks = []
+        self.active_index = 0
+        self.is_playing = False
+        self.times = []                 # Posisi waktu per lagu (detik)
+        self.play_start_ticks = 0       # Waktu pygame saat lagu mulai diputar
+        self.play_offset_sec = 0.0      # Offset waktu saat mulai / seek
+        self.is_dragging_slider = False
+        self.scroll_offset = 0.0
 
-        # Status pemutaran audio
-        self.cards = []
-        self.current_index = None
-        self.is_paused = False
-        self.repeat_mode = False
-        self.shuffle_mode = False
-        self.seek_offset_sec = 0.0
+        # State Animasi Kartu (untuk transisi halus seperti CSS 350ms)
+        self.card_anim = []
+        self._last_frame_ticks = pygame.time.get_ticks()
+
+        # Hitbox dinamis yang diperbarui tiap frame
+        self.back_center = (49, 50)
+        self.back_radius = 23
+        self.card_rects = []
+        self.play_btn_rects = []
+        self.slider_rect = pygame.Rect(0, 0, 0, 0)
+
+        # Aset visual (Background, Vignette, Cover)
+        self.bg_surface = self._load_background()
+        self.vignette_surface = self._build_vignette()
+        self.cover_cache = {}
 
         self.refresh_tracks()
 
-    def _load_thumbnail_asset(self, base_name):
+    # ------------------------------------------------------------------
+    # PENGELOLAAN ASET & DATA LAGU
+    # ------------------------------------------------------------------
+    def _find_asset(self, candidates):
         search_dirs = [
-            self.root_dir / "asset",
-            self.root_dir / "assets",
-            self.root_dir / "assets" / "images",
-            self.root_dir / "public" / "assets" / "python",
-            self.root_dir,
-            Path("asset"),
-            Path("."),
+            ROOT_DIR / "assets" / "images",
+            ROOT_DIR / "assets",
+            Path.cwd() / "assets" / "images",
+            Path.cwd() / "assets",
+            ROOT_DIR,
         ]
-        for folder in search_dirs:
-            for ext in (".png", ".jpg", ".jpeg", ".webp"):
-                img_path = folder / f"{base_name}{ext}"
-                if img_path.exists():
-                    return pygame.image.load(str(img_path)).convert_alpha()
+        for directory in search_dirs:
+            if not directory.exists():
+                continue
+            for name in candidates:
+                path = directory / name
+                if path.is_file():
+                    return path
         return None
 
-    def refresh_tracks(self):
-        """Memuat daftar lagu dan menyusun 3 kartu pemutar musik secara vertikal."""
-        raw_tracks = musicConfig.get_all_sounds()
-        self.cards = []
+    def _load_background(self):
+        bg_path = self._find_asset([
+            "bgPlaylist.jpg", "bgPlaylist.png",
+            "bgPregame_2.jpg", "bgPregame.jpg",
+            "a7c883962c39f158.png", "image_788407.jpg",
+        ])
+        if not bg_path:
+            return None
 
-        card_x = int(self.width * 0.078)
-        card_w = int(self.width * 0.53)
-        card_h = int(self.height * 0.215)
-        card_gap = int(self.height * 0.048)
-        start_y = int(self.height * 0.19)
-
-        for idx, track in enumerate(raw_tracks):
-            rect = pygame.Rect(card_x, start_y + idx * (card_h + card_gap), card_w, card_h)
-            icon_surf = self.card_icons[idx] if idx < len(self.card_icons) else None
-            self.cards.append(SongPlayerCard(idx, track, rect, icon_surf, self.fonts))
-
-    def _get_current_sec(self):
-        """Menghitung posisi detik lagu yang sedang diputar."""
-        if self.current_index is None:
-            return 0.0
-        pos_ms = pygame.mixer.music.get_pos()
-        if pos_ms < 0:
-            return self.seek_offset_sec
-        return self.seek_offset_sec + (pos_ms / 1000.0)
-
-    def _play_track(self, idx, start_sec=0.0):
-        """Memulai pemutaran lagu pada indeks tertentu."""
-        if not self.cards:
-            return
-        idx = idx % len(self.cards)
-        track = self.cards[idx].track
-        pygame.mixer.music.load(track["path"])
-        pygame.mixer.music.set_volume(0.85)
         try:
-            pygame.mixer.music.play(start=start_sec)
+            img = pygame.image.load(str(bg_path)).convert()
+            # Cover scaling (memenuhi layar tanpa distorsi)
+            iw, ih = img.get_size()
+            scale = max(self.width / iw, self.height / ih)
+            nw, nh = int(iw * scale), int(ih * scale)
+            scaled = pygame.transform.smoothscale(img, (nw, nh))
+            surf = pygame.Surface((self.width, self.height))
+            surf.blit(scaled, ((self.width - nw) // 2, (self.height - nh) // 2))
+            return surf
         except Exception:
-            pygame.mixer.music.play()
-            start_sec = 0.0
+            return None
 
-        self.current_index = idx
-        self.is_paused = False
-        self.seek_offset_sec = start_sec
+    def _build_vignette(self):
+        """Membangun horizon-vignette sesuai gradien CSS."""
+        surf = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
 
-    def _toggle_play_pause(self, idx):
-        """Memutar lagu baru, menjeda lagu aktif, atau melanjutkan lagu yang dijeda."""
-        if self.current_index != idx:
-            self._play_track(idx, 0.0)
-        else:
-            if self.is_paused:
-                pygame.mixer.music.unpause()
-                self.is_paused = False
-            elif pygame.mixer.music.get_busy():
-                pygame.mixer.music.pause()
-                self.is_paused = True
+        # Gradien horizontal: kiri terang tipis -> kanan gelap pekat
+        for x in range(self.width):
+            t = x / max(1, self.width - 1)
+            if t < 0.48:
+                ratio = t / 0.48
+                r = int(4 + (3 - 4) * ratio)
+                g = int(14 + (6 - 14) * ratio)
+                b = int(41 + (20 - 41) * ratio)
+                a = int(20 + (31 - 20) * ratio)
             else:
-                self._play_track(idx, 0.0)
+                ratio = (t - 0.48) / 0.52
+                r = int(3 + (1 - 3) * ratio)
+                g = int(6 + (2 - 6) * ratio)
+                b = int(20 + (6 - 20) * ratio)
+                a = int(31 + (209 - 31) * ratio)
+            pygame.draw.line(surf, (r, g, b, a), (x, 0), (x, self.height))
 
-    def _next_track(self):
-        """Pindah ke lagu berikutnya (atau acak jika mode Shuffle aktif)."""
-        if not self.cards:
-            return
-        if self.current_index is None:
-            self._play_track(0)
-            return
+        # Gradien vertikal bawah
+        vert = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        start_y = int(self.height * 0.4)
+        for y in range(start_y, self.height):
+            ratio = (y - start_y) / max(1, self.height - start_y)
+            a = int(20 + (87 - 20) * ratio)
+            pygame.draw.line(vert, (1, 4, 15, a), (0, y), (self.width, y))
+        surf.blit(vert, (0, 0))
+        return surf
 
-        if self.shuffle_mode and len(self.cards) > 1:
-            choices = [i for i in range(len(self.cards)) if i != self.current_index]
-            self._play_track(random.choice(choices))
-        else:
-            self._play_track((self.current_index + 1) % len(self.cards))
+    def _get_cover_surface(self, track, size: int) -> pygame.Surface:
+        key = (track["title"], size)
+        if key in self.cover_cache:
+            return self.cover_cache[key]
 
-    def _prev_track(self):
-        """Pindah ke lagu sebelumnya (atau ulang dari awal jika sudah berjalan > 3 detik)."""
-        if not self.cards:
-            return
-        if self.current_index is None:
-            self._play_track(0)
-            return
+        surf = pygame.Surface((size, size), pygame.SRCALPHA)
+        cover_path = track.get("cover_path")
+        loaded = False
 
-        if self._get_current_sec() > 3.0:
-            self._play_track(self.current_index, 0.0)
-        else:
-            self._play_track((self.current_index - 1) % len(self.cards))
+        if cover_path and os.path.isfile(cover_path):
+            try:
+                img = pygame.image.load(cover_path).convert_alpha()
+                iw, ih = img.get_size()
+                scale = max(size / iw, size / ih)
+                nw, nh = int(iw * scale), int(ih * scale)
+                scaled = pygame.transform.smoothscale(img, (nw, nh))
+                surf.blit(scaled, ((size - nw) // 2, (size - nh) // 2))
+                loaded = True
+            except Exception:
+                loaded = False
 
-    def update(self, *args, **kwargs):
-        """Otomatis mengulang lagu (Repeat) atau lanjut lagu berikutnya saat lagu habis."""
-        if self.current_index is not None and not self.is_paused:
-            if not pygame.mixer.music.get_busy():
-                if self.repeat_mode:
-                    self._play_track(self.current_index, 0.0)
-                else:
-                    self._next_track()
+        if not loaded:
+            # Cover prosedural bergaya futuristik jika gambar cover belum ada
+            accent = track.get("accent", (80, 190, 240))
+            for y in range(size):
+                t = y / max(1, size - 1)
+                r = int(10 + (accent[0] * 0.45) * t)
+                g = int(28 + (accent[1] * 0.45) * t)
+                b = int(58 + (accent[2] * 0.55) * t)
+                pygame.draw.line(surf, (r, g, b, 255), (0, y), (size, y))
 
-    def handle_event(self, event):
-        """Menangani tombol kembali dan seluruh interaksi klik pada tiap kartu pemutar."""
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-            musicConfig.stop_music()
-            self.current_index = None
-            self.is_paused = False
-            return "MAIN_MENU"
-
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            # Cek klik tombol BACK bulat di kiri atas
-            if self.back_rect.collidepoint(event.pos):
-                musicConfig.stop_music()
-                self.current_index = None
-                self.is_paused = False
-                return "MAIN_MENU"
-
-            # Cek klik pada setiap kartu lagu
-            for card in self.cards:
-                action_type, detail = card.check_click(event.pos)
-                if action_type == "BUTTON":
-                    if detail == "play_pause":
-                        self._toggle_play_pause(card.index)
-                    elif detail == "next":
-                        if self.current_index != card.index:
-                            self.current_index = card.index
-                        self._next_track()
-                    elif detail == "prev":
-                        if self.current_index != card.index:
-                            self.current_index = card.index
-                        self._prev_track()
-                    elif detail == "repeat":
-                        self.repeat_mode = not self.repeat_mode
-                    elif detail == "shuffle":
-                        self.shuffle_mode = not self.shuffle_mode
-                    return None
-
-                elif action_type == "SEEK":
-                    target_sec = card.duration_sec * detail
-                    self._play_track(card.index, target_sec)
-                    return None
-
-                elif action_type == "CARD":
-                    if self.current_index != card.index:
-                        self._play_track(card.index, 0.0)
-                    return None
-
-        return None
-
-    def _draw_top_bar(self, surface, mouse_pos):
-        """Menggambar bilah hitam menyudut di bagian atas dan tombol BACK bulat putih."""
-        top_strip_h = int(self.height * 0.095)
-        pygame.draw.rect(surface, (8, 12, 22), (0, 0, self.width, top_strip_h))
-        pygame.draw.line(surface, self.bar_border, (0, top_strip_h), (self.width, top_strip_h), 1)
-
-        poly_points = [
-            (0, 0),
-            (int(self.width * 0.605), 0),
-            (int(self.width * 0.475), int(self.height * 0.15)),
-            (0, int(self.height * 0.15)),
-        ]
-        pygame.draw.polygon(surface, self.bar_black, poly_points)
-        pygame.draw.lines(surface, self.bar_border, False, poly_points[1:], 2)
-
-        is_hover = self.back_rect.collidepoint(mouse_pos)
-        circle_r = self.back_radius + (2 if is_hover else 0)
-        circle_col = self.accent_cyan if is_hover else (245, 245, 245)
-        pygame.draw.circle(surface, circle_col, self.back_center, circle_r)
-
-        cx, cy = self.back_center
-        arm = int(circle_r * 0.36)
-        chevron_pts = [
-            (cx + arm // 2, cy - arm),
-            (cx - arm // 2 - 2, cy),
-            (cx + arm // 2, cy + arm),
-        ]
-        pygame.draw.lines(surface, self.bar_black, False, chevron_pts, max(4, circle_r // 6))
-
-    def draw(self, surface):
-        """Merender background, bilah atas, dan seluruh kartu pemutar lagu."""
-        surface.blit(self.bg_image, (0, 0))
-        mouse_pos = pygame.mouse.get_pos()
-
-        current_sec = self._get_current_sec()
-        for card in self.cards:
-            is_playing = card.index == self.current_index
-            card.draw(
-                surface,
-                is_playing=is_playing,
-                is_paused=self.is_paused if is_playing else False,
-                current_sec=current_sec if is_playing else 0.0,
-                repeat_on=self.repeat_mode,
-                shuffle_on=self.shuffle_mode,
-                mouse_pos=mouse_pos,
+            # Garis aksen & simbol nada sederhana
+            pygame.draw.circle(surf, (*accent, 75), (int(size * 0.72), int(size * 0.3)), int(size * 0.28))
+            pygame.draw.circle(surf, (240, 250, 255, 200), (int(size * 0.42), int(size * 0.65)), max(3, size // 10))
+            stem_x = int(size * 0.42) + max(2, size // 11)
+            pygame.draw.line(
+                surf,
+                (240, 250, 255, 210),
+                (stem_x, int(size * 0.65)),
+                (stem_x, int(size * 0.28)),
+                max(2, size // 24),
             )
 
-        self._draw_top_bar(surface, mouse_pos)
+        # Masking sudut membulat (border-radius)
+        radius = 8 if size >= 60 else 5
+        mask = pygame.Surface((size, size), pygame.SRCALPHA)
+        pygame.draw.rect(mask, (255, 255, 255, 255), (0, 0, size, size), border_radius=radius)
+        rounded = pygame.Surface((size, size), pygame.SRCALPHA)
+        rounded.blit(surf, (0, 0))
+        rounded.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+
+        self.cover_cache[key] = rounded
+        return rounded
+
+
+    def refresh_tracks(self):
+        raw_tracks = []
+        if hasattr(musicConfig, "get_all_sounds"):
+            raw_tracks = musicConfig.get_all_sounds() or []
+        elif hasattr(musicConfig, "get_playlist"):
+            raw_tracks = musicConfig.get_playlist() or []
+
+        # Ambil metadata tambahan dari get_playlist jika tersedia
+        playlist_meta = {}
+        if hasattr(musicConfig, "get_playlist"):
+            for item in (musicConfig.get_playlist() or []):
+                title_key = str(item.get("title", "")).strip().lower()
+                if title_key:
+                    playlist_meta[title_key] = item
+
+        self.tracks = []
+        if raw_tracks:
+            for item in raw_tracks:
+                title = item.get("title", "Untitled")
+                key = title.strip().lower()
+                meta = {**DEFAULT_METADATA.get(key, {}), **playlist_meta.get(key, {}), **item}
+                raw_bpm = str(meta.get("bpm", 120)).split()[0]
+                bpm_val = int(float(raw_bpm)) if raw_bpm.replace(".", "", 1).isdigit() else 120
+                self.tracks.append({
+                    "title": title,
+                    "path": item.get("path") or meta.get("audio_path"),
+                    "duration": parse_duration(meta.get("duration"), 120.0),
+                    "initial_time": parse_duration(meta.get("initial_time"), 0.0),
+                    "bpm": bpm_val,
+                    "genre": str(meta.get("genre", "Piano")),
+                    "cover_path": meta.get("cover") or meta.get("cover_path"),
+                    "accent": meta.get("accent", (85, 195, 245)),
+                })
+        else:
+            # Fallback agar tampilan tetap berjalan meski folder audio kosong
+            for title_key, meta in DEFAULT_METADATA.items():
+                self.tracks.append({
+                    "title": title_key.title(),
+                    "path": None,
+                    "duration": float(meta["duration"]),
+                    "initial_time": float(meta["initial_time"]),
+                    "bpm": meta["bpm"],
+                    "genre": meta["genre"],
+                    "cover_path": None,
+                    "accent": meta["accent"],
+                })
+
+        self.active_index = min(1, len(self.tracks) - 1) if self.tracks else 0
+        self.times = [t["initial_time"] for t in self.tracks]
+        self.is_playing = False
+        self.scroll_offset = 0.0
+
+        # Inisialisasi posisi awal animasi kartu
+        stage_x, stage_w, stage_y = self._get_stage_metrics()
+        self.card_anim = []
+        for idx in range(len(self.tracks)):
+            tx, ty, tw, th = self._target_card_geometry(idx, stage_x, stage_w, stage_y)
+            self.card_anim.append({"x": tx, "y": ty, "w": tw, "h": th})
+
+    # ------------------------------------------------------------------
+    # LOGIKA PEMUTARAN AUDIO & SEEKING
+    # ------------------------------------------------------------------
+    def _start_audio_at(self, idx: int, start_sec: float):
+        track = self.tracks[idx]
+        start_sec = max(0.0, min(start_sec, track["duration"]))
+        self.times[idx] = start_sec
+        self.play_offset_sec = start_sec
+        self.play_start_ticks = pygame.time.get_ticks()
+
+        path = track.get("path")
+        if path and os.path.isfile(path):
+            try:
+                if hasattr(musicConfig, "play_audio_file"):
+                    musicConfig.play_audio_file(path, volume=0.85)
+                else:
+                    pygame.mixer.music.load(path)
+                    pygame.mixer.music.set_volume(0.85)
+                    pygame.mixer.music.play()
+
+                if start_sec > 0.5:
+                    try:
+                        pygame.mixer.music.play(start=start_sec)
+                    except Exception:
+                        try:
+                            pygame.mixer.music.set_pos(start_sec)
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+
+        self.is_playing = True
+
+    def select_track(self, idx: int, toggle_play: bool = False):
+        if not (0 <= idx < len(self.tracks)):
+            return
+
+        if idx == self.active_index:
+            if toggle_play:
+                if self.is_playing:
+                    # Pause
+                    self._sync_current_time()
+                    try:
+                        pygame.mixer.music.pause()
+                    except Exception:
+                        pass
+                    self.is_playing = False
+                else:
+                    # Play / Resume
+                    self._start_audio_at(idx, self.times[idx])
+            return
+
+        # Pindah ke lagu lain
+        musicConfig.stop_music()
+        self.active_index = idx
+        self.is_playing = False
+        if toggle_play:
+            self._start_audio_at(idx, self.times[idx])
+
+    def _seek_to_mouse_x(self, mouse_x: int):
+        if not self.tracks or self.slider_rect.width <= 0:
+            return
+        ratio = (mouse_x - self.slider_rect.x) / self.slider_rect.width
+        ratio = max(0.0, min(1.0, ratio))
+        new_sec = ratio * self.tracks[self.active_index]["duration"]
+        self.times[self.active_index] = new_sec
+        if self.is_playing:
+            self._start_audio_at(self.active_index, new_sec)
+
+    def _sync_current_time(self):
+        if not self.is_playing or self.is_dragging_slider or not self.tracks:
+            return
+        elapsed = (pygame.time.get_ticks() - self.play_start_ticks) / 1000.0
+        cur = self.play_offset_sec + elapsed
+        duration = self.tracks[self.active_index]["duration"]
+        if cur >= duration:
+            self.times[self.active_index] = 0.0
+            self.is_playing = False
+            musicConfig.stop_music()
+        else:
+            self.times[self.active_index] = cur
+
+    # ------------------------------------------------------------------
+    # LAYOUT & ANIMASI
+    # ------------------------------------------------------------------
+    def _get_stage_metrics(self):
+        stage_w = min(self.width - 64, 704)
+        stage_x = (self.width - stage_w) // 2
+        stage_y = 84
+        return stage_x, stage_w, stage_y
+
+    def _target_card_geometry(self, idx: int, stage_x: float, stage_w: float, stage_y: float):
+        # Posisi vertikal dinamis sesuai logika React (138px anchor, 46px atas, 152px + 52px bawah)
+        anchor_y = stage_y + max(96, int((self.height - 320) * 0.45)) + self.scroll_offset
+        if idx < self.active_index:
+            top = anchor_y - (self.active_index - idx) * 50
+        elif idx == self.active_index:
+            top = anchor_y
+        else:
+            top = anchor_y + 152 + (idx - self.active_index - 1) * 52
+
+        if idx == self.active_index:
+            w = float(stage_w)
+            x = float(stage_x)
+            h = 140.0
+        else:
+            w = stage_w * 0.7386
+            x = stage_x + stage_w * 0.1307
+            h = 42.0
+        return x, top, w, h
+
+    def update(self, dt: float | None = None):
+        now = pygame.time.get_ticks()
+        if dt is None:
+            dt = min(0.05, (now - self._last_frame_ticks) / 1000.0)
+        self._last_frame_ticks = now
+
+        self._sync_current_time()
+
+        # Interpolasi halus (setara transisi ~350ms)
+        stage_x, stage_w, stage_y = self._get_stage_metrics()
+        lerp_t = 1.0 - math.exp(-12.0 * dt)
+        for idx in range(len(self.tracks)):
+            tx, ty, tw, th = self._target_card_geometry(idx, stage_x, stage_w, stage_y)
+            state = self.card_anim[idx]
+            state["x"] += (tx - state["x"]) * lerp_t
+            state["y"] += (ty - state["y"]) * lerp_t
+            state["w"] += (tw - state["w"]) * lerp_t
+            state["h"] += (th - state["h"]) * lerp_t
+
+    # ------------------------------------------------------------------
+    # PENANGANAN INPUT
+    # ------------------------------------------------------------------
+    def handle_event(self, event):
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                musicConfig.stop_music()
+                self.is_playing = False
+                return "MAIN_MENU"
+            elif event.key == pygame.K_UP and self.tracks:
+                self.select_track(max(0, self.active_index - 1), toggle_play=False)
+            elif event.key == pygame.K_DOWN and self.tracks:
+                self.select_track(min(len(self.tracks) - 1, self.active_index + 1), toggle_play=False)
+            elif event.key in (pygame.K_SPACE, pygame.K_RETURN) and self.tracks:
+                self.select_track(self.active_index, toggle_play=True)
+            elif event.key == pygame.K_LEFT and self.tracks:
+                new_t = max(0.0, self.times[self.active_index] - 5.0)
+                self.times[self.active_index] = new_t
+                if self.is_playing:
+                    self._start_audio_at(self.active_index, new_t)
+            elif event.key == pygame.K_RIGHT and self.tracks:
+                dur = self.tracks[self.active_index]["duration"]
+                new_t = min(dur, self.times[self.active_index] + 5.0)
+                self.times[self.active_index] = new_t
+                if self.is_playing:
+                    self._start_audio_at(self.active_index, new_t)
+
+        elif event.type == pygame.MOUSEWHEEL and self.tracks:
+            if event.y > 0:
+                self.select_track(max(0, self.active_index - 1), toggle_play=False)
+            elif event.y < 0:
+                self.select_track(min(len(self.tracks) - 1, self.active_index + 1), toggle_play=False)
+
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            mx, my = event.pos
+
+            # 1. Cek Tombol Back (lingkaran)
+            if math.hypot(mx - self.back_center[0], my - self.back_center[1]) <= self.back_radius:
+                musicConfig.stop_music()
+                self.is_playing = False
+                return "MAIN_MENU"
+
+            # 2. Cek Slider Waktu (hanya pada kartu aktif)
+            slider_hit = self.slider_rect.inflate(14, 18)
+            if self.tracks and slider_hit.collidepoint(mx, my):
+                self.is_dragging_slider = True
+                self._seek_to_mouse_x(mx)
+                return None
+
+            # 3. Cek Tombol Play/Pause di tiap kartu
+            for idx, btn_rect in self.play_btn_rects:
+                if btn_rect.collidepoint(mx, my):
+                    self.select_track(idx, toggle_play=True)
+                    return None
+
+            # 4. Cek Klik Kartu untuk memilih lagu
+            for idx, card_rect in self.card_rects:
+                if card_rect.collidepoint(mx, my):
+                    self.select_track(idx, toggle_play=False)
+                    return None
+
+        elif event.type == pygame.MOUSEMOTION:
+            if self.is_dragging_slider:
+                self._seek_to_mouse_x(event.pos[0])
+
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            self.is_dragging_slider = False
+
+        return None
+
+    # ------------------------------------------------------------------
+    # RENDERING UI
+    # ------------------------------------------------------------------
+    def _draw_glow_rect(self, surface, rect: pygame.Rect, radius: int):
+        """Efek neon cyan glow seperti box-shadow CSS."""
+        pad = 20
+        glow_surf = pygame.Surface((rect.w + pad * 2, rect.h + pad * 2), pygame.SRCALPHA)
+        layers = [
+            (14, (36, 217, 255, 22)),
+            (10, (36, 217, 255, 38)),
+            (6, (74, 242, 255, 60)),
+            (3, (99, 240, 255, 95)),
+        ]
+        for expand, color in layers:
+            r = pygame.Rect(
+                pad - expand // 2,
+                pad - expand // 2,
+                rect.w + expand,
+                rect.h + expand,
+            )
+            pygame.draw.rect(glow_surf, color, r, border_radius=radius + expand // 2)
+        surface.blit(glow_surf, (rect.x - pad, rect.y - pad))
+
+    def _draw_header(self, surface, mouse_pos):
+        cx, cy = self.back_center
+        r = self.back_radius
+        hovered = math.hypot(mouse_pos[0] - cx, mouse_pos[1] - cy) <= r
+
+        # Tombol Back melingkar (sesuai SVG)
+        btn_surf = pygame.Surface((r * 2 + 4, r * 2 + 4), pygame.SRCALPHA)
+        fill_col = (46, 122, 215, 200) if hovered else BACK_BTN_FILL
+        pygame.draw.circle(btn_surf, fill_col, (r + 2, r + 2), r)
+        pygame.draw.circle(btn_surf, BACK_BTN_STROKE, (r + 2, r + 2), r, width=1)
+        surface.blit(btn_surf, (cx - r - 2, cy - r - 2))
+
+        chevron = self.font_back.render("‹", True, (245, 250, 255))
+        surface.blit(chevron, (cx - chevron.get_width() // 2 - 1, cy - chevron.get_height() // 2 - 2))
+
+        # Judul PLAYLIST + Badge YonDTiles
+        text_x = cx + r + 14
+        title_surf = self.font_header.render("PLAYLIST", True, TEXT_PRIMARY)
+        surface.blit(title_surf, (text_x, cy - 21))
+
+        badge_txt = self.font_badge.render("YonDTiles", True, BADGE_TEXT)
+        badge_rect = pygame.Rect(text_x, cy + 5, badge_txt.get_width() + 14, 18)
+        badge_bg = pygame.Surface((badge_rect.w, badge_rect.h), pygame.SRCALPHA)
+        pygame.draw.rect(badge_bg, BADGE_BG, badge_bg.get_rect(), border_radius=5)
+        surface.blit(badge_bg, badge_rect.topleft)
+        surface.blit(badge_txt, (badge_rect.x + 7, badge_rect.y + (badge_rect.h - badge_txt.get_height()) // 2))
+
+    def _draw_play_pause_icon(self, surface, rect: pygame.Rect, playing: bool, is_selected: bool):
+        cx, cy = rect.center
+        if playing:
+            # Pause mark (2 garis vertikal putih)
+            bar_w = 3
+            bar_h = 14 if is_selected else 11
+            gap = 4
+            pygame.draw.rect(surface, TEXT_PRIMARY, (cx - gap // 2 - bar_w, cy - bar_h // 2, bar_w, bar_h), border_radius=1)
+            pygame.draw.rect(surface, TEXT_PRIMARY, (cx + gap // 2, cy - bar_h // 2, bar_w, bar_h), border_radius=1)
+        else:
+            # Play triangle
+            size = 8 if is_selected else 6
+            pts = [
+                (cx - size + 2, cy - size),
+                (cx - size + 2, cy + size),
+                (cx + size + 1, cy),
+            ]
+            pygame.draw.polygon(surface, TEXT_PRIMARY, pts)
+
+    def _draw_time_control(self, surface, card_rect: pygame.Rect, track: dict, current_time: float):
+        rail_x = card_rect.x + 132
+        rail_y = card_rect.y + 104
+        rail_w = max(140, card_rect.w - 156)
+        rail_h = 4
+        self.slider_rect = pygame.Rect(rail_x, rail_y, rail_w, rail_h)
+
+        duration = max(1.0, track["duration"])
+        progress = max(0.0, min(1.0, current_time / duration))
+
+        # Track rail background
+        pygame.draw.rect(surface, RAIL_BG, self.slider_rect, border_radius=2)
+
+        # Progress fill
+        fill_w = int(rail_w * progress)
+        if fill_w > 0:
+            pygame.draw.rect(surface, CYAN_NEON, (rail_x, rail_y, fill_w, rail_h), border_radius=2)
+
+        # Thumb bulat sesuai SVG (diameter 14px, fill #63F0FF, stroke #F0FAFF)
+        thumb_x = rail_x + fill_w
+        thumb_y = rail_y + rail_h // 2
+        pygame.draw.circle(surface, CYAN_NEON, (thumb_x, thumb_y), 7)
+        pygame.draw.circle(surface, TEXT_PRIMARY, (thumb_x, thumb_y), 7, width=1)
+
+        # Label waktu kiri & kanan
+        cur_lbl = self.font_time.render(format_time(current_time), True, TEXT_SECONDARY)
+        dur_lbl = self.font_time.render(format_time(duration), True, TEXT_SECONDARY)
+        surface.blit(cur_lbl, (rail_x + 4, rail_y + 10))
+        surface.blit(dur_lbl, (rail_x + rail_w - dur_lbl.get_width() - 4, rail_y + 10))
+
+    def _draw_track_card(self, surface, idx: int, mouse_pos):
+        track = self.tracks[idx]
+        state = self.card_anim[idx]
+        rect = pygame.Rect(int(state["x"]), int(state["y"]), int(state["w"]), int(state["h"]))
+        selected = idx == self.active_index
+        hovered = rect.collidepoint(mouse_pos)
+
+        self.card_rects.append((idx, rect))
+
+        # 1. Glow & Background Kartu
+        radius = 12 if selected else 8
+        if selected:
+            self._draw_glow_rect(surface, rect, radius)
+
+        card_surf = pygame.Surface((rect.w, rect.h), pygame.SRCALPHA)
+        bg = SEL_CARD_BG if selected else (CARD_HOVER_BG if hovered else CARD_BG)
+        pygame.draw.rect(card_surf, bg, card_surf.get_rect(), border_radius=radius)
+        if selected:
+            pygame.draw.rect(card_surf, CYAN_NEON, card_surf.get_rect(), width=2, border_radius=radius)
+        else:
+            pygame.draw.rect(card_surf, CARD_BORDER, card_surf.get_rect(), width=1, border_radius=radius)
+        surface.blit(card_surf, rect.topleft)
+
+        # 2. Cover Gambar
+        cover_size = 94 if selected else 32
+        cover_x = rect.x + (18 if selected else 11)
+        cover_y = rect.y + (23 if selected else (rect.h - cover_size) // 2)
+        cover_surf = self._get_cover_surface(track, cover_size)
+        surface.blit(cover_surf, (cover_x, cover_y))
+
+        cover_border_rect = pygame.Rect(cover_x, cover_y, cover_size, cover_size)
+        if selected:
+            pygame.draw.rect(surface, CYAN_NEON, cover_border_rect, width=2, border_radius=8)
+        else:
+            pygame.draw.rect(surface, COVER_BORDER[:3], cover_border_rect, width=1, border_radius=5)
+
+        # 3. Teks Judul & Metadata (Durasi | BPM | Genre)
+        num_str = f"{idx + 1:02d} | {track['title']}"
+        meta_str = f"{format_time(track['duration'])}  |  {track['bpm']} BPM  |  {track['genre']}"
+
+        if selected:
+            copy_x = rect.x + 132
+            copy_y = rect.y + 18
+            max_text_w = rect.w - 250
+            title_font = self.font_title_lg
+            meta_font = self.font_meta_lg
+        else:
+            copy_x = rect.x + 56
+            copy_y = rect.y + 5
+            max_text_w = rect.w - 160
+            title_font = self.font_title_sm
+            meta_font = self.font_meta_sm
+
+        # Potong judul dengan "..." jika terlalu panjang
+        display_title = num_str
+        while title_font.size(display_title)[0] > max_text_w and len(display_title) > 6:
+            display_title = display_title[:-4] + "..."
+
+        title_surf = title_font.render(display_title, True, TEXT_PRIMARY)
+        meta_surf = meta_font.render(meta_str, True, TEXT_SECONDARY)
+        surface.blit(title_surf, (copy_x, copy_y))
+        surface.blit(meta_surf, (copy_x, copy_y + title_surf.get_height() + (4 if selected else 1)))
+
+        # 4. Tombol Play / Pause
+        if selected:
+            btn_rect = pygame.Rect(rect.right - 14 - 88, rect.y + 23, 88, 30)
+            btn_radius = 8
+        else:
+            btn_rect = pygame.Rect(rect.right - 16 - 74, rect.y + (rect.h - 24) // 2, 74, 24)
+            btn_radius = 6
+
+        self.play_btn_rects.append((idx, btn_rect))
+        btn_hover = btn_rect.collidepoint(mouse_pos)
+        btn_surf = pygame.Surface((btn_rect.w, btn_rect.h), pygame.SRCALPHA)
+
+        btn_fill = (12, 82, 122, 245) if btn_hover else (SEL_BTN_BG if selected else BTN_BG)
+        pygame.draw.rect(btn_surf, btn_fill, btn_surf.get_rect(), border_radius=btn_radius)
+        pygame.draw.rect(
+            btn_surf,
+            CYAN_NEON if selected else BTN_BORDER,
+            btn_surf.get_rect(),
+            width=2 if selected else 1,
+            border_radius=btn_radius,
+        )
+        surface.blit(btn_surf, btn_rect.topleft)
+        self._draw_play_pause_icon(surface, btn_rect, selected and self.is_playing, selected)
+
+        # 5. Progress Bar & Slider Waktu (Khusus kartu terpilih)
+        if selected and rect.h > 110:
+            self._draw_time_control(surface, rect, track, self.times[idx])
+
+    def draw(self, surface: pygame.Surface):
+        # Update animasi & timer otomatis di draw() agar tetap mulus walau main.py tidak memanggil update()
+        self.update()
+
+        # Background + Vignette
+        if self.bg_surface:
+            surface.blit(self.bg_surface, (0, 0))
+        else:
+            surface.fill(BG_BASE)
+        surface.blit(self.vignette_surface, (0, 0))
+
+        mouse_pos = pygame.mouse.get_pos()
+        self.card_rects = []
+        self.play_btn_rects = []
+
+        # Gambar kartu non-aktif terlebih dahulu, lalu kartu aktif paling atas (z-index)
+        for idx in range(len(self.tracks)):
+            if idx != self.active_index:
+                self._draw_track_card(surface, idx, mouse_pos)
+        if self.tracks:
+            self._draw_track_card(surface, self.active_index, mouse_pos)
+
+        # Header di lapisan paling atas
+        self._draw_header(surface, mouse_pos)
+
+    
