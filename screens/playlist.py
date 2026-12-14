@@ -1,8 +1,21 @@
 import math
 import os
 import pygame
+from pathlib import Path
 import core.musicConfig as musicConfig
 from screens.layar_dasar import LayarDasar
+
+COVER_NAME_MAP = {
+    "happy_birthday": ["happy birthday", "happy_birthday", "icon1", "icon 1"],
+    "happy birthday": ["happy birthday", "happy_birthday", "icon1", "icon 1"],
+    "river_flows": ["river flows", "river_flows", "river flows in you", "icon2", "icon 2"],
+    "river flows in you": ["river flows", "river_flows", "river flows in you", "icon2", "icon 2"],
+    "twinkle_star": ["twinkle", "twinkle_star", "twinkle twinkle little star", "icon3", "icon 3"],
+    "twinkle": ["twinkle", "twinkle_star", "twinkle twinkle little star", "icon3", "icon 3"],
+    "twinkle twinkle little star": ["twinkle", "twinkle_star", "twinkle twinkle little star", "icon3", "icon 3"],
+    "canon_in_d": ["canon", "canon_in_d", "canon in d", "icon4", "icon 4"],
+    "canon in d": ["canon", "canon_in_d", "canon in d", "icon4", "icon 4"],
+}
 
 # Palet Warna Playlist
 BG_BASE = (6, 19, 44)
@@ -116,15 +129,51 @@ class PlaylistScreen(LayarDasar):
     def is_playing(self) -> bool:
         return self._is_playing
 
+    def _find_asset_cover(self, track) -> str | None:
+        """Mencari file ikon lagu di folder assets/ berdasarkan id atau judul lagu."""
+        base_root = getattr(self, "root_dir", Path(__file__).resolve().parent.parent)
+        cover_dirs = [
+            base_root / "assets",
+            base_root / "assets" / "icons",
+            base_root / "assets" / "covers",
+            base_root / "assets" / "images",
+        ]
+
+        sid = str(track.get("id", "")).strip().lower()
+        title_key = str(track.get("title", "")).strip().lower()
+
+        candidate_stems = []
+        for lookup in (sid, title_key):
+            if lookup in COVER_NAME_MAP:
+                candidate_stems.extend(COVER_NAME_MAP[lookup])
+            if lookup:
+                candidate_stems.append(lookup)
+                candidate_stems.append(lookup.replace(" ", "_"))
+                candidate_stems.append(f"icon_{lookup}")
+                candidate_stems.append(f"cover_{lookup}")
+
+        # Hilangkan duplikat dengan tetap mempertahankan urutan prioritas
+        unique_stems = list(dict.fromkeys(candidate_stems))
+
+        for folder in cover_dirs:
+            for stem in unique_stems:
+                for ext in (".png", ".jpg", ".jpeg", ".webp"):
+                    candidate = folder / f"{stem}{ext}"
+                    if candidate.is_file():
+                        return str(candidate)
+        return None
+
     def _get_cover_surface(self, track, size: int) -> pygame.Surface:
-        key = (track["title"], size)
+        key = (track.get("id") or track["title"], size)
         if key in self._cover_cache:
             return self._cover_cache[key]
 
         surf = pygame.Surface((size, size), pygame.SRCALPHA)
         cover_path = track.get("cover_path")
-        loaded = False
+        if not (cover_path and os.path.isfile(cover_path)):
+            cover_path = self._find_asset_cover(track)
 
+        loaded = False
         if cover_path and os.path.isfile(cover_path):
             try:
                 img = pygame.image.load(cover_path).convert_alpha()
@@ -184,6 +233,7 @@ class PlaylistScreen(LayarDasar):
                 raw_bpm = str(meta.get("bpm", 120)).split()[0]
                 bpm_val = int(float(raw_bpm)) if raw_bpm.replace(".", "", 1).isdigit() else 120
                 self._tracks.append({
+                    "id": meta.get("id", ""),
                     "title": title,
                     "path": item.get("path") or meta.get("audio_path"),
                     "duration": parse_duration(meta.get("duration"), 120.0),
@@ -196,6 +246,7 @@ class PlaylistScreen(LayarDasar):
         else:
             for title_key, meta in DEFAULT_METADATA.items():
                 self._tracks.append({
+                    "id": title_key.replace(" ", "_"),
                     "title": title_key.title(), "path": None,
                     "duration": float(meta["duration"]), "initial_time": float(meta["initial_time"]),
                     "bpm": meta["bpm"], "genre": meta["genre"], "cover_path": None, "accent": meta["accent"],
@@ -503,7 +554,7 @@ class PlaylistScreen(LayarDasar):
         if self._tracks:
             self._draw_track_card(surface, self._active_index, mouse_pos)
 
-# --- HEADER & TOMBOL BACK (Box selalu tampil + Badge YonDTiles) ---
+        # --- HEADER & TOMBOL BACK (Box selalu tampil + Badge YonDTiles) ---
         is_back_hover = self.back_rect.collidepoint(mouse_pos)
         arrow_color = (0, 210, 255) if is_back_hover else (255, 255, 255)
 
@@ -531,7 +582,7 @@ class PlaylistScreen(LayarDasar):
         title_y = self.back_rect.y - 4
         surface.blit(title_surf, (title_x, title_y))
 
-        # Badge "YonDTiles" di bawah judul (seperti gambar 3)
+        # Badge "YonDTiles" di bawah judul
         badge_txt = self.font_badge.render("YonDTiles", True, BADGE_TEXT)
         badge_rect = pygame.Rect(
             title_x,

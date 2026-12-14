@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 import pygame
 import core.musicConfig as musicConfig
 from screens.layar_dasar import LayarDasar
@@ -7,6 +8,7 @@ from screens.layar_dasar import LayarDasar
 BG_BASE = (7, 22, 46)
 TEXT_WHITE = (245, 250, 255)
 TEXT_MUTED = (168, 196, 219)
+TEXT_LOCKED = (105, 130, 152)
 TEXT_CYAN_LIGHT = (204, 235, 255)
 CYAN_NEON = (87, 232, 250)
 CYAN_BRIGHT = (140, 240, 255)
@@ -27,10 +29,12 @@ BADGE_BORDER = (140, 240, 255, 145)
 NOW_PLAYING_BG = (6, 31, 56, 138)
 NOW_PLAYING_BORDER = (130, 214, 242, 68)
 
-DIFF_BG = (6, 36, 64, 155)
-DIFF_BORDER = (140, 186, 212, 115)
+DIFF_LOCKED_BG = (6, 26, 48, 110)
+DIFF_LOCKED_BORDER = (95, 130, 155, 70)
 DIFF_ACTIVE_BG = (13, 69, 99, 235)
 DIFF_ACTIVE_BORDER = (87, 232, 250, 205)
+DIFF_HOVER_BG = (20, 96, 134, 250)
+DIFF_HOVER_BORDER = (140, 240, 255, 245)
 
 START_BG = (6, 46, 64, 225)
 START_HOVER_BG = (10, 75, 97, 240)
@@ -42,22 +46,27 @@ LONG_WAVE = [
     11, 20, 7, 14, 18, 10, 22, 12, 8, 17, 11, 21, 14, 9, 18, 13, 7, 20, 11, 15, 8, 19, 12, 22, 10,
 ]
 
+# Key disamakan dengan ID di core/musicConfig.py, cover_key disamakan dengan nama file aset tim
 TRACK_METADATA = {
     "happy_birthday": {
         "title": "Happy Birthday", "duration": "01:56", "bpm": 90,
-        "genre": "Traditional", "artist": "Traditional", "time_sig": "4/4 TIME", "cover_key": "birthday",
+        "genre": "Traditional", "artist": "Traditional", "time_sig": "4/4 TIME",
+        "cover_key": "icon1",
     },
     "river_flows": {
         "title": "River Flows in You", "duration": "02:14", "bpm": 136,
-        "genre": "Classical", "artist": "Yiruma", "time_sig": "4/4 TIME", "cover_key": "river",
+        "genre": "Classical", "artist": "Yiruma", "time_sig": "4/4 TIME",
+        "cover_key": "icon2",
     },
-    "twinkle": {
+    "twinkle_star": {
         "title": "Twinkle Twinkle Little Star", "duration": "01:40", "bpm": 100,
-        "genre": "Lullaby", "artist": "Traditional", "time_sig": "4/4 TIME", "cover_key": "twinkle",
+        "genre": "Lullaby", "artist": "Traditional", "time_sig": "4/4 TIME",
+        "cover_key": "icon3",
     },
-    "canon": {
-        "title": "Canon in D", "duration": "03:15", "bpm": 80,
-        "genre": "Classical", "artist": "Johann Pachelbel", "time_sig": "4/4 TIME", "cover_key": "canon",
+    "canon_in_d": {
+        "title": "Canon in D", "duration": "TBD", "bpm": None,
+        "genre": "TBD", "artist": "TBD", "time_sig": "4/4 TIME",
+        "cover_key": "canon",
     },
 }
 
@@ -76,12 +85,14 @@ class PreGameScreen(LayarDasar):
         self.bg_surface = self._load_background()
         self.right_gradient = self._build_right_gradient()
         self._cover_cache = {}
+        self._missing_cover_logged = set()
 
         # Encapsulation: state internal pemilihan lagu
         self._songs = []
         self._selected_index = 0
         self._selected_song_id = None
         self._difficulties = ("EASY", "NORMAL", "HARD")
+        self._unlocked_difficulties = ("NORMAL",)
         self._selected_difficulty = "NORMAL"
 
         self.song_card_rects = []
@@ -109,7 +120,7 @@ class PreGameScreen(LayarDasar):
 
     @selected_difficulty.setter
     def selected_difficulty(self, value: str):
-        if value in self._difficulties:
+        if value in self._unlocked_difficulties:
             self._selected_difficulty = value
 
     def _init_fonts(self):
@@ -127,8 +138,6 @@ class PreGameScreen(LayarDasar):
         self.font_stats = pygame.font.SysFont("arial", max(8, int(9 * self.s)))
         self.font_diff = pygame.font.SysFont("arial", max(8, int(9 * self.s)), bold=True)
         self.font_start = pygame.font.SysFont("arial", max(18, int(23 * self.s)), bold=True)
-        self.font_cover_serif = pygame.font.SysFont("georgia", 22, bold=False)
-        self.font_cover_small = pygame.font.SysFont("arial", 11, bold=True)
 
     def _load_background(self):
         """Memanfaatkan method warisan LayarDasar dengan fallback gradien malam."""
@@ -178,24 +187,28 @@ class PreGameScreen(LayarDasar):
             raw_playlist = [
                 {"id": "happy_birthday", "title": "Happy Birthday"},
                 {"id": "river_flows", "title": "River Flows in You"},
-                {"id": "twinkle", "title": "Twinkle Twinkle Little Star"},
-                {"id": "canon", "title": "Canon in D"},
+                {"id": "twinkle_star", "title": "Twinkle Twinkle Little Star"},
+                {"id": "canon_in_d", "title": "Canon in D"},
             ]
 
         self._songs = []
         for idx, item in enumerate(raw_playlist):
             sid = item["id"]
             meta = TRACK_METADATA.get(sid, {})
+            raw_ts = item.get("time_signature")
+            time_sig = f"{raw_ts} TIME" if raw_ts and "TIME" not in str(raw_ts).upper() else meta.get("time_sig", "4/4 TIME")
+
             self._songs.append({
                 "id": sid,
                 "num": f"{idx + 1:02d}",
                 "title": item.get("title") or meta.get("title", sid.replace("_", " ").title()),
-                "duration": meta.get("duration", "02:00"),
-                "bpm": meta.get("bpm", 100),
-                "genre": meta.get("genre", "Classical"),
-                "artist": meta.get("artist", "Piano Arrangement"),
-                "time_sig": meta.get("time_sig", "4/4 TIME"),
-                "cover_key": meta.get("cover_key", sid),
+                "duration": item.get("duration") or meta.get("duration", "02:00"),
+                "bpm": item.get("bpm") if "bpm" in item else meta.get("bpm", 100),
+                "genre": item.get("genre") or meta.get("genre", "Classical"),
+                "artist": item.get("artist") or meta.get("artist", "Piano Arrangement"),
+                "time_sig": time_sig,
+                "cover": item.get("cover"),
+                "cover_key": meta.get("cover_key", sid.replace("_", " ")),
             })
 
         default_idx = next((i for i, s in enumerate(self._songs) if s["id"] == "river_flows"), 0)
@@ -222,12 +235,9 @@ class PreGameScreen(LayarDasar):
                 self._select_index(self._selected_index - 1)
             elif event.key in (pygame.K_DOWN, pygame.K_s):
                 self._select_index(self._selected_index + 1)
-            elif event.key in (pygame.K_LEFT, pygame.K_a):
-                idx = (self._difficulties.index(self._selected_difficulty) - 1) % len(self._difficulties)
-                self.selected_difficulty = self._difficulties[idx]
-            elif event.key in (pygame.K_RIGHT, pygame.K_d):
-                idx = (self._difficulties.index(self._selected_difficulty) + 1) % len(self._difficulties)
-                self.selected_difficulty = self._difficulties[idx]
+            elif event.key in (pygame.K_LEFT, pygame.K_a, pygame.K_RIGHT, pygame.K_d):
+                # EASY dan HARD terkunci, tetap di NORMAL
+                self.selected_difficulty = "NORMAL"
             elif event.key in (pygame.K_RETURN, pygame.K_SPACE) and self._selected_song_id:
                 return ("START_GAME", self._selected_song_id)
 
@@ -252,7 +262,7 @@ class PreGameScreen(LayarDasar):
                     self._select_index(song_idx)
                     return (None, None)
             for diff_name, rect in self.difficulty_rects.items():
-                if rect.collidepoint(pos):
+                if rect.collidepoint(pos) and diff_name in self._unlocked_difficulties:
                     self.selected_difficulty = diff_name
                     return (None, None)
             if self.start_rect.collidepoint(pos) and self._selected_song_id is not None:
@@ -261,84 +271,69 @@ class PreGameScreen(LayarDasar):
         return (None, None)
 
     def _get_cover_surface(self, song, size):
+        """Memuat ikon/cover lagu dari folder assets sesuai penamaan tim."""
         cache_key = (song["id"], size)
         if cache_key in self._cover_cache:
             return self._cover_cache[cache_key]
 
-        cover_dirs = [self.root_dir / "assets" / "covers", self.root_dir / "assets" / "images", self.root_dir / "assets"]
+        base_root = getattr(self, "root_dir", Path(__file__).resolve().parent.parent)
+
+        # 1. Jika path cover diisi eksplisit di core/musicConfig.py
+        explicit_cover = song.get("cover")
+        if explicit_cover:
+            explicit_path = Path(explicit_cover)
+            if not explicit_path.is_absolute():
+                explicit_path = base_root / explicit_path
+            if explicit_path.exists():
+                try:
+                    img = pygame.image.load(str(explicit_path)).convert_alpha()
+                    scaled = pygame.transform.smoothscale(img, (size, size))
+                    self._cover_cache[cache_key] = scaled
+                    return scaled
+                except pygame.error:
+                    pass
+
+        # 2. Cari otomatis berdasarkan penamaan tim: 'happy birthday', 'river flows', 'twinkle'
+        cover_dirs = [
+            base_root / "assets",
+            base_root / "assets" / "icons",
+            base_root / "assets" / "covers",
+            base_root / "assets" / "images",
+        ]
+
+        sid = song["id"]
+        ckey = song.get("cover_key", sid)
+        candidate_stems = [
+            ckey,                        # Contoh: "happy birthday", "river flows", "twinkle"
+            ckey.replace(" ", "_"),      # Contoh: "happy_birthday", "river_flows"
+            sid,                         # Contoh: "twinkle_star"
+            sid.replace("_", " "),       # Contoh: "twinkle star"
+            f"icon_{ckey}",
+            f"cover_{ckey}",
+            f"cover_{sid}",
+        ]
+
         for folder in cover_dirs:
-            for ext in (".png", ".jpg", ".jpeg"):
-                candidate = folder / f"cover_{song['id']}{ext}"
-                if candidate.exists():
-                    try:
-                        img = pygame.image.load(str(candidate)).convert_alpha()
-                        scaled = pygame.transform.smoothscale(img, (size, size))
-                        self._cover_cache[cache_key] = scaled
-                        return scaled
-                    except pygame.error:
-                        pass
+            for stem in candidate_stems:
+                for ext in (".png", ".jpg", ".jpeg", ".webp"):
+                    candidate = folder / f"{stem}{ext}"
+                    if candidate.exists():
+                        try:
+                            img = pygame.image.load(str(candidate)).convert_alpha()
+                            scaled = pygame.transform.smoothscale(img, (size, size))
+                            self._cover_cache[cache_key] = scaled
+                            return scaled
+                        except pygame.error:
+                            pass
 
-        base_size = 136
-        surf = pygame.Surface((base_size, base_size), pygame.SRCALPHA)
-        key = song.get("cover_key", "")
+        if sid not in self._missing_cover_logged:
+            self._missing_cover_logged.add(sid)
+            print(f"[PreGameScreen] Cover aset '{ckey}' untuk '{sid}' belum ditemukan di folder assets/.")
 
-        if key == "birthday":
-            surf.fill((236, 240, 246))
-            cake_col = (55, 65, 82)
-            accent_col = (214, 92, 118)
-            pygame.draw.rect(surf, cake_col, (34, 78, 68, 28), width=2, border_radius=4)
-            pygame.draw.rect(surf, cake_col, (44, 58, 48, 22), width=2, border_radius=4)
-            for cx in range(40, 96, 12):
-                pygame.draw.arc(surf, accent_col, (cx, 78, 12, 10), math.pi, 2 * math.pi, 2)
-            for lx in (54, 68, 82):
-                pygame.draw.line(surf, cake_col, (lx, 44), (lx, 58), 2)
-                pygame.draw.ellipse(surf, (245, 165, 55), (lx - 3, 35, 6, 9))
-            lbl = self.font_cover_small.render("HAPPY BIRTHDAY", True, cake_col)
-            surf.blit(lbl, (base_size // 2 - lbl.get_width() // 2, 16))
-        elif key == "river":
-            surf.fill((22, 26, 30))
-            piano_x = 94
-            pygame.draw.rect(surf, (238, 236, 226), (piano_x, 0, base_size - piano_x, base_size))
-            key_h = base_size // 7
-            for i in range(7):
-                ky = i * key_h
-                pygame.draw.line(surf, (70, 70, 75), (piano_x, ky), (base_size, ky), 1)
-                if i in (0, 1, 3, 4, 5):
-                    pygame.draw.rect(surf, (24, 26, 30), (piano_x, ky + key_h - 6, 24, 10))
-            for idx, word in enumerate(["River", "flows", "in", "you"]):
-                txt = self.font_cover_serif.render(word, True, (226, 224, 212))
-                surf.blit(txt, (47 - txt.get_width() // 2, 14 + idx * 27))
-        elif key == "twinkle":
-            surf.fill((16, 28, 56))
-            for sx, sy, sr in [(22, 24, 2), (112, 28, 2), (28, 104, 2), (108, 108, 2), (68, 18, 2)]:
-                pygame.draw.circle(surf, (220, 235, 255), (sx, sy), sr)
-            pygame.draw.arc(surf, (245, 198, 75), (14, 34, 108, 76), 0.3, 2.7, 3)
-            self._draw_star_polygon(surf, (255, 206, 68), (70, 68), 32, 15)
-            pygame.draw.circle(surf, (40, 32, 24), (63, 65), 3)
-            pygame.draw.circle(surf, (40, 32, 24), (77, 65), 3)
-            pygame.draw.arc(surf, (40, 32, 24), (64, 68, 12, 8), math.pi, 2 * math.pi, 2)
-        else:
-            surf.fill((34, 54, 84))
-            pygame.draw.rect(surf, (58, 92, 134), (10, 10, base_size - 20, base_size - 20), width=1, border_radius=8)
-            note_col = (182, 208, 234)
-            pygame.draw.ellipse(surf, note_col, (44, 84, 20, 15))
-            pygame.draw.ellipse(surf, note_col, (74, 78, 20, 15))
-            pygame.draw.line(surf, note_col, (62, 42), (62, 90), 4)
-            pygame.draw.line(surf, note_col, (92, 36), (92, 84), 4)
-            pygame.draw.polygon(surf, note_col, [(60, 40), (94, 34), (94, 44), (60, 50)])
-
-        final_surf = pygame.transform.smoothscale(surf, (size, size))
-        self._cover_cache[cache_key] = final_surf
-        return final_surf
-
-    def _draw_star_polygon(self, surface, color, center, outer_r, inner_r):
-        cx, cy = center
-        points = []
-        for i in range(10):
-            angle = -math.pi / 2 + i * (math.pi / 5)
-            r = outer_r if i % 2 == 0 else inner_r
-            points.append((cx + math.cos(angle) * r, cy + math.sin(angle) * r))
-        pygame.draw.polygon(surface, color, points)
+        empty_surf = pygame.Surface((size, size), pygame.SRCALPHA)
+        empty_surf.fill((12, 36, 66, 220))
+        self._cover_cache[cache_key] = empty_surf
+        return empty_surf
 
     def _draw_glow_rect(self, surface, rect, fill_rgba, border_rgba, radius=10, border_w=2, glow=False):
         if glow:
@@ -468,8 +463,9 @@ class PreGameScreen(LayarDasar):
             pygame.draw.rect(surface, CYAN_BRIGHT if is_selected else (178, 214, 242), cover_rect, width=1, border_radius=max(3, int(5 * self.s)))
 
             copy_x = cover_rect.right + int((18 if is_selected else 12) * self.sx)
+            bpm_label = f"{song['bpm']} BPM" if song["bpm"] is not None else "TBD"
             title_str = f"{song['num']} | {song['title']}"
-            meta_str = f"{song['duration']}   |   {song['bpm']} BPM   |   {song['genre']}"
+            meta_str = f"{song['duration']}   |   {bpm_label}   |   {song['genre']}"
 
             if is_selected:
                 surface.blit(self.font_track_sel_title.render(title_str, True, TEXT_WHITE), (copy_x, card_rect.y + int(18 * self.sy)))
@@ -514,11 +510,12 @@ class PreGameScreen(LayarDasar):
         pygame.draw.rect(surface, (184, 237, 255), cover_rect, width=1, border_radius=max(6, int(10 * self.s)))
 
         info_x = cover_rect.right + int(24 * self.sx)
+        bpm_val = selected["bpm"] if selected["bpm"] is not None else "TBD"
         eyebrow = self.font_eyebrow.render("NOW PLAYING", True, TEXT_CYAN_LIGHT)
         sel_lbl = self.font_sel_label.render("SELECTED TRACK", True, TEXT_WHITE)
         title_surf = self.font_now_title.render(selected["title"], True, TEXT_WHITE)
         artist_surf = self.font_artist.render(f"{selected['artist']} / {selected['genre']}", True, TEXT_MUTED)
-        stats_surf = self.font_stats.render(f"LENGTH  {selected['duration']}   |   BPM  {selected['bpm']}   |   {selected['time_sig']}", True, TEXT_MUTED)
+        stats_surf = self.font_stats.render(f"LENGTH  {selected['duration']}   |   BPM  {bpm_val}   |   {selected['time_sig']}", True, TEXT_MUTED)
 
         y_cursor = panel_rect.y + int(10 * self.sy)
         for surf_item, spacing in [(eyebrow, 2), (sel_lbl, 6), (title_surf, 3), (artist_surf, 7), (stats_surf, 10)]:
@@ -529,21 +526,23 @@ class PreGameScreen(LayarDasar):
         btn_h = int(19 * self.sy)
         cur_bx = info_x
         for diff in self._difficulties:
+            is_unlocked = diff in self._unlocked_difficulties
             is_active = self._selected_difficulty == diff
-            lbl_surf = self.font_diff.render(diff, True, TEXT_WHITE if is_active else TEXT_MUTED)
-            star_area_w = int(46 * self.sx) if diff == "NORMAL" else 0
-            btn_w = lbl_surf.get_width() + int(14 * self.sx) + star_area_w
+            lbl_surf = self.font_diff.render(diff, True, TEXT_WHITE if is_active else TEXT_LOCKED)
+            btn_w = lbl_surf.get_width() + int(14 * self.sx)
             b_rect = pygame.Rect(cur_bx, y_cursor, btn_w, btn_h)
             self.difficulty_rects[diff] = b_rect
 
-            self._draw_glow_rect(surface, b_rect, DIFF_ACTIVE_BG if is_active else DIFF_BG, DIFF_ACTIVE_BORDER if is_active else DIFF_BORDER, radius=4, border_w=1)
-            surface.blit(lbl_surf, (b_rect.x + int(7 * self.sx), b_rect.centery - lbl_surf.get_height() // 2))
+            if is_unlocked:
+                is_hover = b_rect.collidepoint(mouse_pos)
+                bg_col = DIFF_HOVER_BG if is_hover else DIFF_ACTIVE_BG
+                border_col = DIFF_HOVER_BORDER if is_hover else DIFF_ACTIVE_BORDER
+            else:
+                bg_col = DIFF_LOCKED_BG
+                border_col = DIFF_LOCKED_BORDER
 
-            if diff == "NORMAL":
-                star_start_x = b_rect.x + int(7 * self.sx) + lbl_surf.get_width() + int(7 * self.sx)
-                star_col = TEXT_WHITE if is_active else TEXT_MUTED
-                for st in range(5):
-                    self._draw_star_polygon(surface, star_col, (star_start_x + st * int(8.5 * self.sx), b_rect.centery), max(3, int(3.8 * self.s)), max(1, int(1.6 * self.s)))
+            self._draw_glow_rect(surface, b_rect, bg_col, border_col, radius=4, border_w=1)
+            surface.blit(lbl_surf, (b_rect.x + int(7 * self.sx), b_rect.centery - lbl_surf.get_height() // 2))
             cur_bx += btn_w + int(6 * self.sx)
 
         wave_y = y_cursor + btn_h + int(8 * self.sy)
