@@ -2,9 +2,11 @@ import pygame
 from screens.layar_dasar import LayarDasar
 
 
+# Class halaman Menu Utama dengan navigasi tombol bergaya teks perspektif
 class MainMenu(LayarDasar):
     """Child Class yang mewarisi LayarDasar untuk menampilkan halaman Menu Utama."""
 
+    # Menyiapkan daftar tombol menu, pre-render teks perspektif, background, dan gradien kiri
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)
 
@@ -50,6 +52,7 @@ class MainMenu(LayarDasar):
             "consolas", 72, False, "YoNDtileS", self.white, top_shift=10, bottom_shift=-4
         )
 
+    # Membuat permukaan gradien hitam transparan dari sisi kiri ke tengah layar agar teks terbaca
     def _buat_gradient_kiri(self, width, height, max_alpha=175):
         """Membuat overlay gradien hitam dari tepi kiri (gelap) memudar hingga tengah layar."""
         grad_width = max(1, width // 2)
@@ -62,6 +65,7 @@ class MainMenu(LayarDasar):
 
         return pygame.transform.smoothscale(strip, (grad_width, height))
 
+    # Merender teks dengan efek miring/perspektif menggunakan 4x supersampling agar tepi halus
     def _render_perspective_text(self, font_name, font_size, bold, text, color, top_shift, bottom_shift):
         """Merender teks perspektif dengan 4x supersampling agar garis huruf halus."""
         scale = 4
@@ -91,6 +95,7 @@ class MainMenu(LayarDasar):
         out_h = max(1, round(hi_out_h / scale))
         return pygame.transform.smoothscale(hi_dest, (out_w, out_h))
 
+    # Mendeteksi klik mouse pada item menu dan mengembalikan nama aksi/state tujuan
     def handle_event(self, event):
         """Override method abstrak handle_event untuk mendeteksi klik pada menu."""
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -99,18 +104,12 @@ class MainMenu(LayarDasar):
                     return item["action"]
         return None
 
+    # Menggambar background, overlay gelap, gradien kiri, judul, dan tombol menu beserta efek hover
     def draw(self, surface, **kwargs):
         """Override method abstrak draw dengan **kwargs untuk polimorfisme."""
-        # 1. Gambar background utama
         surface.blit(self._bg_image, (0, 0))
-
-        # 2. Overlay gelap merata di seluruh layar (90-120 cocok untuk redup tipis di Main Menu)
         self.gambar_overlay_gelap(surface, alpha=95)
-
-        # 3. Overlay gradien tambahan dari sisi kiri hingga tengah layar
         surface.blit(self._left_gradient, (0, 0))
-
-        # 4. Gambar judul & item menu
         surface.blit(self._title_surf, (40, 52))
 
         mouse_pos = pygame.mouse.get_pos()

@@ -21,6 +21,7 @@ PIXELS_PER_MS = 0.45
 COUNTDOWN_MS = 3000
 
 
+# Class entitas balok nada (tile) yang mengatur posisi, hitbox, dan rendering
 class Tile:
     """Kelas entitas balok nada (tile) dengan enkapsulasi koordinat & hitbox."""
 
@@ -41,19 +42,23 @@ class Tile:
     def rect(self) -> pygame.Rect:
         return pygame.Rect(self._x, self._y, self._width, self._height)
 
+    # Menyinkronkan posisi vertikal (Y) tile berdasarkan waktu lagu agar pas dengan ketukan
     def sync_position(self, song_time_ms):
         time_diff = self._target_ms - song_time_ms
         self._y = int(self._hit_line_y - (self._height / 2) - (time_diff * PIXELS_PER_MS))
 
+    # Menggambar balok nada beserta border glow-nya ke layar
     def draw(self, surface):
         tile_rect = self.rect
         pygame.draw.rect(surface, BLACK, tile_rect, border_radius=4)
         pygame.draw.rect(surface, CYAN_GLOW, tile_rect, width=2, border_radius=4)
 
 
+# Class utama layar permainan untuk mekanik Piano Tiles, skor, nyawa, pause, dan HUD
 class GameplayScreen(LayarDasar):
     """Child Class utama untuk mekanik permainan Piano Tiles, skor, nyawa, dan HUD."""
 
+    # Inisialisasi layout area permainan, font, status game, dan aset tombol HUD
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)
 
@@ -158,6 +163,7 @@ class GameplayScreen(LayarDasar):
     def audio_offset_ms(self, value: int):
         self.__audio_offset_ms = max(-500, min(500, int(value)))
 
+    # Memuat ikon tombol, menghapus background polos (flood-fill), lalu melakukan crop & scaling
     def _load_icon_asset(self, filenames, size):
         search_dirs = [
             self.root_dir / "asset",
@@ -213,6 +219,7 @@ class GameplayScreen(LayarDasar):
                     return final_surf
         return None
 
+    # Mereset seluruh state permainan dan memuat beatmap lagu baru sebelum countdown dimulai
     def start_song(self, song_id):
         musicConfig.stop_music()
         self.selected_song_id = song_id
@@ -237,6 +244,7 @@ class GameplayScreen(LayarDasar):
         self.music_play_ticks = 0
         self.countdown_value = 3
 
+    # Menjeda permainan, mencatat waktu jeda, dan menghentikan musik sementara
     def pause_game(self):
         if not self.paused and not (self.game_over or self.song_finished):
             if self.resume_countdown_active:
@@ -249,6 +257,7 @@ class GameplayScreen(LayarDasar):
             if self.music_started:
                 pygame.mixer.music.pause()
 
+    # Melanjutkan permainan dari status pause dengan memicu countdown 3 detik
     def resume_game(self):
         if self.paused:
             self.paused = False
@@ -256,6 +265,7 @@ class GameplayScreen(LayarDasar):
             self.resume_countdown_start_ticks = pygame.time.get_ticks()
             self.countdown_value = 3
 
+    # Menangani input mouse & keyboard (pause, retry, kalibrasi offset audio, dan navigasi menu)
     def handle_event(self, event):
         if self.game_over or self.song_finished:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -300,6 +310,7 @@ class GameplayScreen(LayarDasar):
 
         return None
 
+    # Loop logika utama: mengatur countdown, sinkronisasi musik, spawn tile, deteksi sentuhan jari, dan nyawa
     def update(self, hand_detected=False, finger_x=0, finger_y=0, **kwargs):
         if self.paused or self.game_over or self.song_finished:
             return
@@ -367,6 +378,7 @@ class GameplayScreen(LayarDasar):
                     musicConfig.stop_music()
                     break
 
+    # Menggambar ikon tombol pause di pojok kiri atas HUD
     def _draw_pause_icon(self, surface):
         icon_color = CYAN_GLOW if self.btn_pause_hud.collidepoint(pygame.mouse.get_pos()) else WHITE
         bar_w = max(8, int(self.btn_pause_hud.width * 0.24))
@@ -377,6 +389,7 @@ class GameplayScreen(LayarDasar):
         pygame.draw.rect(surface, icon_color, (start_x, start_y, bar_w, bar_h), border_radius=4)
         pygame.draw.rect(surface, icon_color, (start_x + bar_w + gap, start_y, bar_w, bar_h), border_radius=4)
 
+    # Menampilkan angka hitung mundur (3, 2, 1) di tengah jalur permainan
     def _draw_countdown(self, surface):
         center_x, center_y = self.game_area_x + self.game_area_w // 2, self.height // 2
         count_surf = self.font_countdown.render(str(self.countdown_value), True, WHITE)
@@ -385,6 +398,7 @@ class GameplayScreen(LayarDasar):
         surface.blit(ready_surf, (center_x - ready_surf.get_width() // 2, count_y - ready_surf.get_height() - 16))
         surface.blit(count_surf, (center_x - count_surf.get_width() // 2, count_y))
 
+    # Merender overlay dan kartu menu Pause (Resume, Settings, Exit)
     def _draw_pause_menu(self, surface):
         self.gambar_overlay_gelap(surface, alpha=210, color=(10, 16, 26))
         card_rect = pygame.Rect((self.width - 360) // 2, (self.height - 300) // 2, 360, 300)
@@ -406,6 +420,7 @@ class GameplayScreen(LayarDasar):
             txt = self.font_btn.render(label, True, WHITE)
             surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
+    # Merender layar hasil akhir (Track Complete / Game Over) beserta skor, akurasi, dan tombol aksi
     def _draw_after_game(self, surface):
         self.gambar_overlay_gelap(surface, alpha=235, color=(5, 10, 26))
         card_rect = pygame.Rect((self.width - 460) // 2, (self.height - 325) // 2, 460, 325)
@@ -437,6 +452,7 @@ class GameplayScreen(LayarDasar):
             else:
                 pygame.draw.circle(surface, CYAN_BORDER, rect.center, draw_w // 2)
 
+    # Merender seluruh elemen gameplay: jalur nada, tile, kursor jari, skor, nyawa, webcam, dan overlay
     def draw(self, surface, hand_detected=False, finger_x=0, finger_y=0, webcam_surface=None, **kwargs):
         surface.blit(self.bg_surface, (0, 0))
 
@@ -467,6 +483,7 @@ class GameplayScreen(LayarDasar):
 
         self._draw_pause_icon(surface)
 
+        #skor dan nyawa
         right_panel_cx = self.width - self.side_panel_w // 2
         score_label = self.font_score_label.render("SCORE", True, WHITE)
         score_text = self.font_score_val.render(f"{self.__score:04d}", True, WHITE)

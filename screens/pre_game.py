@@ -46,7 +46,7 @@ LONG_WAVE = [
     11, 20, 7, 14, 18, 10, 22, 12, 8, 17, 11, 21, 14, 9, 18, 13, 7, 20, 11, 15, 8, 19, 12, 22, 10,
 ]
 
-# Key disamakan dengan ID di core/musicConfig.py, cover_key disamakan dengan nama file aset tim
+# Metadata tambahan per lagu (disamakan dengan ID di core/musicConfig.py)
 TRACK_METADATA = {
     "happy_birthday": {
         "title": "Happy Birthday", "duration": "01:56", "bpm": 90,
@@ -71,9 +71,11 @@ TRACK_METADATA = {
 }
 
 
+# Class halaman Pre-Game untuk memilih lagu, melihat detail track, dan memilih tingkat kesulitan
 class PreGameScreen(LayarDasar):
     """Child Class dari LayarDasar untuk halaman pemilihan lagu dan tingkat kesulitan."""
 
+    # Inisialisasi skala responsif, font, background, state pilihan lagu, dan hitbox tombol UI
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)
 
@@ -123,6 +125,7 @@ class PreGameScreen(LayarDasar):
         if value in self._unlocked_difficulties:
             self._selected_difficulty = value
 
+    # Menyiapkan seluruh font UI yang ukurannya disesuaikan secara proporsional dengan resolusi layar
     def _init_fonts(self):
         self.font_title = pygame.font.SysFont("arial", max(18, int(23 * self.s)), bold=True)
         self.font_pill = pygame.font.SysFont("arial", max(9, int(10 * self.s)), bold=True)
@@ -139,6 +142,7 @@ class PreGameScreen(LayarDasar):
         self.font_diff = pygame.font.SysFont("arial", max(8, int(9 * self.s)), bold=True)
         self.font_start = pygame.font.SysFont("arial", max(18, int(23 * self.s)), bold=True)
 
+    # Memuat gambar background Pre-Game dengan fallback gradien langit malam jika file tidak ditemukan
     def _load_background(self):
         """Memanfaatkan method warisan LayarDasar dengan fallback gradien malam."""
         loaded = self.muat_background(
@@ -169,6 +173,7 @@ class PreGameScreen(LayarDasar):
             pygame.draw.line(fallback, (r, g, b), (0, y), (self.width, y))
         return fallback
 
+    # Membuat overlay gradien gelap di sisi kanan agar panel informasi lagu lebih kontras
     def _build_right_gradient(self):
         grad = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
         for x in range(self.width):
@@ -177,6 +182,7 @@ class PreGameScreen(LayarDasar):
             pygame.draw.line(grad, (4, 14, 34, alpha), (x, 0), (x, self.height))
         return grad
 
+    # Mengambil daftar lagu dari musicConfig lalu menggabungkannya dengan metadata lokal
     def refresh_songs(self):
         try:
             raw_playlist = musicConfig.get_playlist()
@@ -215,18 +221,22 @@ class PreGameScreen(LayarDasar):
         self._selected_index = min(default_idx, max(0, len(self._songs) - 1))
         self._selected_song_id = self._songs[self._selected_index]["id"] if self._songs else None
 
+    # Mengembalikan tuple (id_lagu, kesulitan) yang sedang dipilih untuk diteruskan ke GameplayScreen
     def get_selection(self):
         return (self._selected_song_id, self._selected_difficulty)
 
+    # Memindahkan indeks lagu terpilih secara melingkar (wrap-around)
     def _select_index(self, new_index):
         if not self._songs:
             return
         self._selected_index = new_index % len(self._songs)
         self._selected_song_id = self._songs[self._selected_index]["id"]
 
+    # Memperbarui timer internal untuk animasi denyut waveform
     def update(self, dt=0.016, **kwargs):
         self._anim_time += dt
 
+    # Menangani input keyboard, scroll wheel, dan klik mouse untuk memilih lagu serta memulai game
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
@@ -270,6 +280,7 @@ class PreGameScreen(LayarDasar):
 
         return (None, None)
 
+    # Memuat dan menyimpan cache gambar cover lagu dari folder assets (dengan fallback polos)
     def _get_cover_surface(self, song, size):
         """Memuat ikon/cover lagu dari folder assets sesuai penamaan tim."""
         cache_key = (song["id"], size)
@@ -278,7 +289,6 @@ class PreGameScreen(LayarDasar):
 
         base_root = getattr(self, "root_dir", Path(__file__).resolve().parent.parent)
 
-        # 1. Jika path cover diisi eksplisit di core/musicConfig.py
         explicit_cover = song.get("cover")
         if explicit_cover:
             explicit_path = Path(explicit_cover)
@@ -293,7 +303,6 @@ class PreGameScreen(LayarDasar):
                 except pygame.error:
                     pass
 
-        # 2. Cari otomatis berdasarkan penamaan tim: 'happy birthday', 'river flows', 'twinkle'
         cover_dirs = [
             base_root / "assets",
             base_root / "assets" / "icons",
@@ -304,10 +313,10 @@ class PreGameScreen(LayarDasar):
         sid = song["id"]
         ckey = song.get("cover_key", sid)
         candidate_stems = [
-            ckey,                        # Contoh: "happy birthday", "river flows", "twinkle"
-            ckey.replace(" ", "_"),      # Contoh: "happy_birthday", "river_flows"
-            sid,                         # Contoh: "twinkle_star"
-            sid.replace("_", " "),       # Contoh: "twinkle star"
+            ckey,
+            ckey.replace(" ", "_"),
+            sid,
+            sid.replace("_", " "),
             f"icon_{ckey}",
             f"cover_{ckey}",
             f"cover_{sid}",
@@ -335,6 +344,7 @@ class PreGameScreen(LayarDasar):
         self._cover_cache[cache_key] = empty_surf
         return empty_surf
 
+    # Menggambar kotak UI transparan dengan sudut melengkung dan opsional efek cahaya neon (glow)
     def _draw_glow_rect(self, surface, rect, fill_rgba, border_rgba, radius=10, border_w=2, glow=False):
         if glow:
             pad = max(10, int(14 * self.s))
@@ -358,6 +368,7 @@ class PreGameScreen(LayarDasar):
             pygame.draw.rect(box, border_rgba, (0, 0, rect.width, rect.height), width=border_w, border_radius=radius)
         surface.blit(box, rect.topleft)
 
+    # Menggambar batang visualisasi audio (waveform) dengan animasi gelombang sinus
     def _draw_waveform(self, surface, x, y, width, max_height, bars, color_rgba, animated=True):
         count = len(bars)
         if count == 0:
@@ -373,6 +384,7 @@ class PreGameScreen(LayarDasar):
             pygame.draw.rect(bar_surf, color_rgba, (0, 0, bar_w, bh), border_radius=1)
             surface.blit(bar_surf, (bx, by))
 
+    # Merender bagian header (tombol Back, judul "SELECT MUSIC", dan badge brand)
     def _draw_header(self, surface, mouse_pos):
         is_back_hover = self.back_rect.collidepoint(mouse_pos)
         arrow_color = (0, 210, 255) if is_back_hover else (255, 255, 255)
@@ -385,7 +397,6 @@ class PreGameScreen(LayarDasar):
         pygame.draw.rect(box_surf, box_border, box_surf.get_rect(), width=1, border_radius=10)
         surface.blit(box_surf, self.back_rect.topleft)
 
-        # Ikon panah '<'
         cx, cy = self.back_rect.center
         arrow_points = [
             (cx + 5, cy - 10),
@@ -408,6 +419,7 @@ class PreGameScreen(LayarDasar):
             (pill_rect.centerx - brand_surf.get_width() // 2, pill_rect.centery - brand_surf.get_height() // 2),
         )
 
+    # Merender daftar kartu lagu di sisi kiri beserta panah navigasi atas/bawah dan highlight lagu terpilih
     def _draw_song_list(self, surface, mouse_pos):
         self.song_card_rects = []
         if not self._songs:
@@ -495,6 +507,7 @@ class PreGameScreen(LayarDasar):
             [(down_cx, down_cy + tri_h // 2), (down_cx - tri_w, down_cy - tri_h // 2), (down_cx + tri_w, down_cy - tri_h // 2)],
         )
 
+    # Merender panel detail lagu terpilih di sisi kanan (cover, info BPM/durasi, pilihan difficulty, dan waveform)
     def _draw_track_info(self, surface, mouse_pos):
         if not self._songs:
             return
@@ -550,6 +563,7 @@ class PreGameScreen(LayarDasar):
         wave_h = max(12, panel_rect.bottom - wave_y - int(8 * self.sy))
         self._draw_waveform(surface, info_x, wave_y, wave_w, wave_h, LONG_WAVE, (180, 215, 240, 155), animated=True)
 
+    # Merender tombol START dengan efek glow neon di pojok kanan bawah
     def _draw_start_button(self, surface, mouse_pos):
         is_hover = self.start_rect.collidepoint(mouse_pos)
         self._draw_glow_rect(surface, self.start_rect, START_HOVER_BG if is_hover else START_BG, START_BORDER, radius=max(7, int(9 * self.s)), border_w=max(2, int(2 * self.s)), glow=True)
@@ -565,6 +579,7 @@ class PreGameScreen(LayarDasar):
         for offset in (0, int(7 * self.sx)):
             pygame.draw.lines(surface, CYAN_NEON, False, [(cx + offset, cy - chev_h), (cx + offset + chev_w, cy), (cx + offset, cy + chev_h)], stroke)
 
+    # Merender seluruh komponen layar Pre-Game secara berurutan
     def draw(self, surface, **kwargs):
         surface.fill(BG_BASE)
         surface.blit(self.bg_surface, (0, 0))
