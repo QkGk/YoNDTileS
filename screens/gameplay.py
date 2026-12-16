@@ -1,4 +1,3 @@
-from collections import deque
 from pathlib import Path
 import pygame
 from screens.layar_dasar import LayarDasar
@@ -18,8 +17,23 @@ LANE_DIVIDER = (30, 50, 65, 110)
 WEBCAM_BOX_BG = (212, 212, 212)
 WEBCAM_TEXT_COL = (110, 110, 110)
 
+<<<<<<< Updated upstream
 PIXELS_PER_MS = 0.45   # Kecepatan jatuh tile (piksel per milidetik)
 COUNTDOWN_MS = 3000    # Waktu hitung mundur 3 detik sebelum mulai / lanjut
+=======
+# Palet warna & skala referensi RESULTS (basis kanvas 1366x768)
+REF_W, REF_H = 1366, 768
+RES_BG = (5, 10, 26)         # #050a1a
+RES_BTN_BG = (8, 19, 38)     # #081326
+RES_PANEL_BG = (11, 22, 41)  # #0b1629
+RES_WHITE = (255, 255, 255)  # #ffffff
+RES_MUTED = (186, 201, 224)  # #bac9e0
+RES_CYAN = (119, 228, 240)   # #77e4f0
+RES_BORDER = (67, 85, 112)   # #435570
+
+PIXELS_PER_MS = 0.45
+COUNTDOWN_MS = 3000
+>>>>>>> Stashed changes
 
 
 class Tile:
@@ -54,7 +68,21 @@ class GameplayScreen(LayarDasar):
         self.audio_offset_ms = 0
         self.music_volume = 0.8
 
+<<<<<<< Updated upstream
         # Proporsi layout: Panel Kir, 4 Kolom Game, dan Panel Kanan 
+=======
+        # Encapsulation: atribut konfigurasi & status inti bersifat private
+        self.__audio_offset_ms = 0
+        self.__music_volume = 0.8
+        self.__score = 0
+        self.__max_lives = 5
+        self.__lives = 5
+
+        # Faktor skala proporsional terhadap kanvas referensi 1366x768
+        self._sx = self.width / REF_W
+        self._sy = self.height / REF_H
+
+>>>>>>> Stashed changes
         self.side_panel_w = int(round(self.width * 0.22))
         self.game_area_x = self.side_panel_w
         self.game_area_w = self.width - (self.side_panel_w * 2)
@@ -68,18 +96,41 @@ class GameplayScreen(LayarDasar):
 
         # Memuat background gameplay lewat method warisan LayarDasar
         self.bg_surface = self.muat_background("bgGameplay.jpg", fallback_color=(8, 22, 42))
+        self.result_bg_surface = self._build_result_landscape()
 
+<<<<<<< Updated upstream
         # Inisialisasi font HUD (skor, nyawa, hitung mundur, dan hasil akhir)
         self.font_score_label = pygame.font.SysFont("consolas", max(26, int(self.height * 0.068)), bold=True)
         self.font_score_val = pygame.font.SysFont("consolas", max(32, int(self.height * 0.082)), bold=True)
         self.font_lives = pygame.font.SysFont("consolas", max(18, int(self.height * 0.036)), bold=True)
         self.font_webcam = pygame.font.SysFont("consolas", max(16, int(self.height * 0.032)), bold=True)
+=======
+        # Font Gameplay HUD (semua menggunakan Arial)
+        self.font_score_label = pygame.font.SysFont("arial", max(26, int(self.height * 0.068)), bold=True)
+        self.font_score_val = pygame.font.SysFont("arial", max(32, int(self.height * 0.082)), bold=True)
+        self.font_lives = pygame.font.SysFont("arial", max(18, int(self.height * 0.036)), bold=True)
+        self.font_webcam = pygame.font.SysFont("arial", max(16, int(self.height * 0.032)), bold=True)
+>>>>>>> Stashed changes
         self.font_countdown = pygame.font.SysFont("arial", 110, bold=True)
         self.font_result_title = pygame.font.SysFont("arial", 44, bold=True)
         self.font_result_sub = pygame.font.SysFont("arial", 22)
         self.font_btn = pygame.font.SysFont("arial", 20, bold=True)
 
+<<<<<<< Updated upstream
         # Variabel status permainan 
+=======
+        # Font RESULTS (semua menggunakan Arial)
+        self.font_res_26 = pygame.font.SysFont("arial", self._ry(26), bold=True)
+        self.font_res_24 = pygame.font.SysFont("arial", self._ry(24))
+        self.font_res_18 = pygame.font.SysFont("arial", self._ry(18), bold=True)
+        self.font_res_64 = pygame.font.SysFont("arial", self._ry(64), bold=True)
+        self.font_res_112 = pygame.font.SysFont("arial", self._ry(112), bold=True)
+        self.font_res_25 = pygame.font.SysFont("arial", self._ry(25), bold=True)
+        self.font_res_44 = pygame.font.SysFont("arial", self._ry(44), bold=True)
+        self.font_res_23 = pygame.font.SysFont("arial", self._ry(23), bold=True)
+        self.font_res_34 = pygame.font.SysFont("arial", self._ry(34), bold=True)
+
+>>>>>>> Stashed changes
         self.selected_song_id = None
         self.song_title = ""
         self.tiles = []
@@ -125,6 +176,7 @@ class GameplayScreen(LayarDasar):
             cam_h,
         )
 
+<<<<<<< Updated upstream
         # Posisi 3 tombol ikon pada layar After-Game (Replay, Pilih Lagu, Home)
         center_x = self.width // 2
         center_y = self.height // 2
@@ -141,11 +193,22 @@ class GameplayScreen(LayarDasar):
         self.icon_home = self._load_icon_asset(["home.jpg"], icon_size)
 
         # Tombol pada overlay Pause Menu
+=======
+        # Koordinat kontrol layar RESULTS (tombol MAIN MENU & CHOOSE TRACK dibuat sama persis ukurannya)
+        self.btn_res_back = self._rrect(48, 30, 48, 48)
+        self.btn_menu = self._rrect(80, 648, 290, 64)
+        self.btn_pregame = self._rrect(394, 648, 290, 64)
+        self.btn_retry = self._rrect(720, 664, 646, 104)
+
+        # Area klik tombol Pause Menu
+        center_x, center_y = self.width // 2, self.height // 2
+>>>>>>> Stashed changes
         btn_w, btn_h = 250, 46
         self.btn_resume = pygame.Rect(center_x - btn_w // 2, center_y - 45, btn_w, btn_h)
         self.btn_pause_settings = pygame.Rect(center_x - btn_w // 2, center_y + 15, btn_w, btn_h)
         self.btn_pause_menu = pygame.Rect(center_x - btn_w // 2, center_y + 75, btn_w, btn_h)
 
+<<<<<<< Updated upstream
     def _load_icon_asset(self, filenames, size):
         """Memuat aset ikon tombol dan menghapus warna latar belakang netralnya (flood-fill)."""
         search_dirs = [
@@ -211,6 +274,74 @@ class GameplayScreen(LayarDasar):
                     return final_surf
 
         return None
+=======
+    def _rx(self, x: float) -> int:
+        return int(round(x * self._sx))
+
+    def _ry(self, y: float) -> int:
+        return int(round(y * self._sy))
+
+    def _rrect(self, x: float, y: float, w: float, h: float) -> pygame.Rect:
+        return pygame.Rect(self._rx(x), self._ry(y), self._rx(w), self._ry(h))
+
+    def _build_result_landscape(self):
+        """Membangun latar belakang RESULTS sesuai warna #050a1a + overlay (4, 6, 18, 199)."""
+        landscape = pygame.Surface((self.width, self.height))
+        landscape.fill(RES_BG)
+
+        bg_img = None
+        for fname in ("bgPregame_2.jpg", "bgPregame_2.jpeg", "bgPregame_2.png", "8da2e.png"):
+            for folder in (
+                self.root_dir / "asset",
+                self.root_dir / "assets",
+                self.root_dir / "assets" / "images",
+                self.root_dir / "public" / "assets",
+                self.root_dir,
+                Path("asset"),
+                Path("."),
+            ):
+                p = folder / fname
+                if p.exists():
+                    bg_img = pygame.image.load(str(p)).convert()
+                    break
+            if bg_img is not None:
+                break
+
+        if bg_img is not None:
+            factor = max(self.width / bg_img.get_width(), self.height / bg_img.get_height())
+            new_size = (max(1, int(round(bg_img.get_width() * factor))), max(1, int(round(bg_img.get_height() * factor))))
+            scaled = pygame.transform.smoothscale(bg_img, new_size)
+            landscape.blit(scaled, scaled.get_rect(center=(self.width // 2, self.height // 2)))
+
+        shade = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        shade.fill((4, 6, 18, 199))
+        landscape.blit(shade, (0, 0))
+        return landscape
+
+    @property
+    def score(self) -> int:
+        return self.__score
+
+    @property
+    def lives(self) -> int:
+        return self.__lives
+
+    @property
+    def music_volume(self) -> float:
+        return self.__music_volume
+
+    @music_volume.setter
+    def music_volume(self, value: float):
+        self.__music_volume = max(0.0, min(1.0, float(value)))
+
+    @property
+    def audio_offset_ms(self) -> int:
+        return self.__audio_offset_ms
+
+    @audio_offset_ms.setter
+    def audio_offset_ms(self, value: int):
+        self.__audio_offset_ms = max(-500, min(500, int(value)))
+>>>>>>> Stashed changes
 
     def start_song(self, song_id):
         """Mereset seluruh skor/nyawa dan memulai sesi permainan baru dengan lagu terpilih."""
@@ -271,11 +402,15 @@ class GameplayScreen(LayarDasar):
                 elif self.btn_pregame.collidepoint(event.pos):
                     musicConfig.stop_music()
                     return "PRE_GAME"
-                elif self.btn_menu.collidepoint(event.pos):
+                elif self.btn_menu.collidepoint(event.pos) or self.btn_res_back.collidepoint(event.pos):
                     musicConfig.stop_music()
                     return "MAIN_MENU"
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_r and self.selected_song_id:
-                self.start_song(self.selected_song_id)
+            elif event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_r, pygame.K_RETURN, pygame.K_SPACE) and self.selected_song_id:
+                    self.start_song(self.selected_song_id)
+                elif event.key == pygame.K_ESCAPE:
+                    musicConfig.stop_music()
+                    return "PRE_GAME"
             return None
 
         if event.type == pygame.KEYDOWN:
@@ -464,6 +599,7 @@ class GameplayScreen(LayarDasar):
             surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
     def _draw_after_game(self, surface):
+<<<<<<< Updated upstream
         """Menggambar kartu hasil akhir (TRACK COMPLETE / GAME OVER) beserta 3 ikon aksi."""
         self.gambar_overlay_gelap(surface, alpha=235, color=(5, 10, 26))
 
@@ -515,6 +651,139 @@ class GameplayScreen(LayarDasar):
                 surface.blit(img_to_draw, (draw_x, draw_y))
             else:
                 pygame.draw.circle(surface, CYAN_BORDER, rect.center, draw_w // 2)
+=======
+        """Tampilan RESULTS (font Arial, SONG FINISHED saat menang, PLEASE TRY AGAIN saat kalah)."""
+        surface.blit(self.result_bg_surface, (0, 0))
+        mouse_pos = pygame.mouse.get_pos()
+
+        # 1. Bilah atas (kiri atas: tombol bulat '<' + RESULTS, kanan atas: YoNDtileS)
+        top_strip_h = self._ry(73)
+        pygame.draw.rect(surface, (8, 12, 22), (0, 0, self.width, top_strip_h))
+        pygame.draw.line(surface, RES_BORDER, (0, top_strip_h), (self.width, top_strip_h), 1)
+
+        poly_top = [
+            (0, 0),
+            (self._rx(834), 0),
+            (self._rx(655), self._ry(109)),
+            (0, self._ry(109)),
+        ]
+        pygame.draw.polygon(surface, (4, 6, 12), poly_top)
+        pygame.draw.lines(surface, RES_BORDER, False, poly_top[1:], 2)
+
+        back_hover = self.btn_res_back.collidepoint(mouse_pos)
+        cx, cy = self.btn_res_back.center
+        radius = self.btn_res_back.width // 2
+        pygame.draw.circle(surface, RES_CYAN if back_hover else RES_WHITE, (cx, cy), radius)
+        arm = int(radius * 0.36)
+        pygame.draw.lines(
+            surface,
+            (4, 6, 12),
+            False,
+            [(cx + arm // 2, cy - arm), (cx - arm // 2 - 2, cy), (cx + arm // 2, cy + arm)],
+            max(3, radius // 6),
+        )
+        if back_hover:
+            pygame.draw.rect(surface, RES_CYAN, self.btn_res_back.inflate(6, 6), 2)
+
+        res_title = self.font_res_26.render("RESULTS", True, RES_WHITE)
+        surface.blit(res_title, (self._rx(120), self._ry(38)))
+
+        brand_surf = self.font_res_24.render("YoNDtileS", True, RES_MUTED)
+        surface.blit(brand_surf, brand_surf.get_rect(topright=(self._rx(1318), self._ry(40))))
+
+        # 2. Header Atas: Judul Lagu di baris atas, status besar ("GAME OVER!" / "TRACK COMPLETE!") di bawahnya
+        acc_pct = (self.hits / self.total_notes) * 100.0 if self.total_notes > 0 else 0.0
+        song_display = (self.song_title or "NAMA LAGU").upper()
+        song_surf = self.font_res_18.render(song_display, True, RES_MUTED)
+        surface.blit(song_surf, (self._rx(80), self._ry(125)))
+
+        status_text = "TRACK COMPLETE!" if self.song_finished else "GAME OVER!"
+        status_surf = self.font_res_64.render(status_text, True, RES_WHITE)
+        surface.blit(status_surf, (self._rx(80), self._ry(155)))
+
+        pygame.draw.line(surface, RES_BORDER, (self._rx(80), self._ry(248)), (self._rx(1286), self._ry(248)), 1)
+
+        # 3. Kotak FINAL SCORE: Rect(80, 269, 548, 300)
+        panel = self._rrect(80, 269, 548, 300)
+        pygame.draw.rect(surface, RES_PANEL_BG, panel)
+        pygame.draw.rect(surface, RES_BORDER, panel, 1)
+
+        lbl_final = self.font_res_18.render("FINAL SCORE", True, RES_MUTED)
+        surface.blit(lbl_final, (self._rx(112), self._ry(295)))
+
+        score_surf = self.font_res_112.render(f"{self.__score:04d}", True, RES_WHITE)
+        surface.blit(score_surf, (self._rx(107), self._ry(329)))
+
+        pygame.draw.line(surface, RES_CYAN, (self._rx(112), self._ry(466)), (self._rx(596), self._ry(466)), 2)
+
+        # "SONG FINISHED" saat menang, "PLEASE TRY AGAIN" saat Game Over
+        bottom_status_text = "SONG FINISHED" if self.song_finished else "PLEASE TRY AGAIN"
+        cleared_surf = self.font_res_25.render(bottom_status_text, True, RES_WHITE)
+        surface.blit(cleared_surf, (self._rx(112), self._ry(492)))
+
+        # 4. Panel PERFORMANCE di kanan
+        perf_lbl = self.font_res_18.render("PERFORMANCE", True, RES_MUTED)
+        surface.blit(perf_lbl, (self._rx(668), self._ry(269)))
+
+        for rx_pos, value_str, sub_lbl in (
+            (668, f"{acc_pct:.1f}%", "ACCURACY"),
+            (992, str(self.max_combo), "MAX COMBO"),
+        ):
+            val_surf = self.font_res_44.render(value_str, True, RES_WHITE)
+            lbl_surf = self.font_res_18.render(sub_lbl, True, RES_MUTED)
+            surface.blit(val_surf, (self._rx(rx_pos), self._ry(303)))
+            surface.blit(lbl_surf, (self._rx(rx_pos), self._ry(361)))
+
+        pygame.draw.line(surface, RES_BORDER, (self._rx(668), self._ry(400)), (self._rx(1286), self._ry(400)), 1)
+
+        # 5. Kontrol Bawah: MAIN MENU & CHOOSE TRACK (sama besar dan rata tengah)
+        for rect, label in (
+            (self.btn_menu, "MAIN MENU"),
+            (self.btn_pregame, "CHOOSE TRACK"),
+        ):
+            is_hover = rect.collidepoint(mouse_pos)
+            pygame.draw.rect(surface, RES_BTN_BG, rect)
+            pygame.draw.rect(surface, RES_BORDER, rect, 1)
+            txt_surf = self.font_res_23.render(label, True, RES_WHITE)
+            surface.blit(txt_surf, txt_surf.get_rect(center=rect.center))
+            if is_hover:
+                pygame.draw.rect(surface, RES_CYAN, rect.inflate(6, 6), 2)
+
+        # 6. Panel & Tombol PLAY AGAIN >> bersudut miring di kanan bawah
+        pa_hover = self.btn_retry.collidepoint(mouse_pos)
+        outer_pts = [
+            (self._rx(815), self._ry(655)),
+            (self.width, self._ry(655)),
+            (self.width, self.height),
+            (self._rx(649), self.height),
+        ]
+        pygame.draw.lines(surface, RES_BORDER, False, [outer_pts[3], outer_pts[0], outer_pts[1]], 1)
+
+        inner_pts = [
+            (self._rx(849), self._ry(664)),
+            (self.width, self._ry(664)),
+            (self.width, self.height),
+            (self._rx(685), self.height),
+        ]
+        pygame.draw.polygon(surface, RES_BTN_BG if pa_hover else (4, 6, 12), inner_pts)
+        pygame.draw.lines(surface, RES_CYAN if pa_hover else RES_BORDER, False, [inner_pts[3], inner_pts[0], inner_pts[1]], 2)
+
+        pa_col = RES_CYAN if pa_hover else RES_WHITE
+        pa_surf = self.font_res_34.render("PLAY AGAIN", True, pa_col)
+        pa_cy = self._ry(718)
+        pa_center = (self._rx(1055), pa_cy)
+        surface.blit(pa_surf, pa_surf.get_rect(center=pa_center))
+
+        ax = self._rx(1235)
+        for offset in (0, self._rx(13)):
+            pygame.draw.lines(
+                surface,
+                pa_col,
+                False,
+                [(ax + offset, pa_cy - self._ry(11)), (ax + offset + self._rx(10), pa_cy), (ax + offset, pa_cy + self._ry(11))],
+                3,
+            )
+>>>>>>> Stashed changes
 
     def draw(self, surface, hand_detected=False, finger_x=0, finger_y=0, webcam_surface=None):
         """Merender seluruh elemen visual gameplay: jalur piano, tiles, kursor jari, skor, nyawa, dan webcam."""

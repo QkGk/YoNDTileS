@@ -2,10 +2,73 @@ from pathlib import Path
 import pygame
 from screens.layar_dasar import LayarDasar
 
+<<<<<<< Updated upstream
 try:
     import core.musicConfig as musicConfig
 except ModuleNotFoundError:
     import musicConfig
+=======
+# Palet warna sesuai desain referensi YonDTileS
+BG_BASE = (7, 22, 46)
+TEXT_WHITE = (245, 250, 255)
+TEXT_MUTED = (168, 196, 219)
+TEXT_LOCKED = (105, 130, 152)
+TEXT_CYAN_LIGHT = (204, 235, 255)
+CYAN_NEON = (87, 232, 250)
+CYAN_BRIGHT = (140, 240, 255)
+
+PILL_BG = (61, 125, 199, 145)
+CARD_BG = (6, 31, 59, 198)
+CARD_HOVER_BG = (6, 38, 69, 224)
+CARD_SELECTED_BG = (6, 33, 64, 235)
+CARD_DIM_BG = (6, 31, 59, 148)
+
+CARD_BORDER = (97, 184, 219, 65)
+CARD_HOVER_BORDER = (140, 240, 255, 165)
+CARD_SELECTED_BORDER = (87, 232, 250, 240)
+
+BADGE_BG = (26, 99, 140, 205)
+BADGE_BORDER = (140, 240, 255, 145)
+
+NOW_PLAYING_BG = (6, 31, 56, 138)
+NOW_PLAYING_BORDER = (130, 214, 242, 68)
+
+DIFF_LOCKED_BG = (6, 26, 48, 110)
+DIFF_LOCKED_BORDER = (95, 130, 155, 70)
+DIFF_ACTIVE_BG = (13, 69, 99, 235)
+DIFF_ACTIVE_BORDER = (87, 232, 250, 205)
+DIFF_HOVER_BG = (20, 96, 134, 250)
+DIFF_HOVER_BORDER = (140, 240, 255, 245)
+
+START_BG = (6, 46, 64, 225)
+START_HOVER_BG = (10, 75, 97, 240)
+START_BORDER = (87, 232, 250, 245)
+
+SHORT_WAVE = [10, 17, 24, 31, 20, 12, 23, 30, 17, 11, 14, 23, 26, 17, 30, 15, 10, 19]
+LONG_WAVE = [
+    9, 14, 7, 18, 12, 24, 17, 9, 20, 13, 8, 15, 23, 10, 18, 12, 6, 21, 15, 8, 17, 13, 22, 9, 16,
+    11, 20, 7, 14, 18, 10, 22, 12, 8, 17, 11, 21, 14, 9, 18, 13, 7, 20, 11, 15, 8, 19, 12, 22, 10,
+]
+
+# Key disamakan dengan ID di core/musicConfig.py, cover_key disamakan dengan nama file aset tim
+TRACK_METADATA = {
+    "happy_birthday": {
+        "title": "Happy Birthday", "duration": "01:56", "bpm": 90,
+        "genre": "Traditional", "artist": "Traditional", "time_sig": "4/4 beats",
+        "cover_key": "icon1",
+    },
+    "river_flows": {
+        "title": "River Flows in You", "duration": "02:14", "bpm": 136,
+        "genre": "Classical", "artist": "Yiruma", "time_sig": "4/4 beats",
+        "cover_key": "icon2",
+    },
+    "twinkle_star": {
+        "title": "Twinkle Twinkle Little Star", "duration": "01:40", "bpm": 100,
+        "genre": "Lullaby", "artist": "Traditional", "time_sig": "4/4 beats",
+        "cover_key": "icon3",
+    },
+}
+>>>>>>> Stashed changes
 
 
 class PreGameScreen(LayarDasar):
