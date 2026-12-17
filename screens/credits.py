@@ -3,8 +3,6 @@ from screens.layar_dasar import LayarDasar
 
 
 class CreditsScreen(LayarDasar):
-    """Child Class untuk menampilkan informasi tim pengembang proyek YoNDTileS."""
-
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)
 
@@ -14,7 +12,7 @@ class CreditsScreen(LayarDasar):
         self.font_btn = pygame.font.SysFont("arial", 22, bold=True)
         self.back_rect = pygame.Rect(40, self.height - 80, 160, 48)
 
-        # Encapsulation: daftar anggota tim dilindungi agar tidak dimodifikasi sembarangan
+        # Encapsulasi
         self._team_members = (
             "1. Yohana Evleyn Sihotang (26031554052)",
             "2. Satya Hanindito Tri Atmaja (26031554065)",

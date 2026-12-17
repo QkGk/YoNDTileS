@@ -128,7 +128,7 @@ class PlaylistScreen(LayarDasar):
         return self._is_playing
 
     def _find_asset_cover(self, track) -> str | None:
-        """Mencari file ikon lagu di folder assets/ berdasarkan id atau judul lagu."""
+        #Mencari file ikon lagu di folder assets/ berdasarkan id atau judul
         base_root = getattr(self, "root_dir", Path(__file__).resolve().parent.parent)
         cover_dirs = [
             base_root / "assets",
