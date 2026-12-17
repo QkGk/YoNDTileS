@@ -1,5 +1,9 @@
+import os
 import pygame
 from screens.layar_dasar import LayarDasar
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONT_DIR = os.path.join(BASE_DIR, "assets", "font")
 
 
 # Class halaman Menu Utama dengan navigasi tombol bergaya teks perspektif
@@ -12,13 +16,17 @@ class MainMenu(LayarDasar):
         self.exit_color = (210, 210, 210)
         self.hover_color = (0, 200, 255)
 
+        # Pastikan path ini sesuai dengan lokasi & nama file asli di laptopmu
+        font_menu = os.path.join(FONT_DIR, "Rajdhani-Bold.ttf")
+        font_title = os.path.join(FONT_DIR, "Orbitron-Medium.ttf")
+
         # Format: (action, label, x, y, font_name, font_size, bold, color, top_shift, bottom_shift)
         menu_specs = [
-            ("START", "START", 40, 222, "arial", 38, True, self.white, 3, -2),
-            ("PLAYLIST", "PLAYLIST", 40, 275, "arial", 38, True, self.white, 2, -2),
-            ("SETTINGS", "SETTINGS", 40, 368, "arial", 22, True, self.white, 0, -1),
-            ("CREDITS", "CREDITS", 40, 404, "arial", 22, True, self.white, -1, -2),
-            ("EXIT", "EXIT GAME", 40, 515, "arial", 20, True, self.exit_color, -4, -8),
+            ("START", "START", 40, 215, font_menu, 56, True, self.white, 3, -2),
+            ("PLAYLIST", "PLAYLIST", 40, 275, font_menu, 38, True, self.white, 2, -2),
+            ("SETTINGS", "SETTINGS", 40, 368, font_menu, 22, True, self.white, 0, -1),
+            ("CREDITS", "CREDITS", 40, 404, font_menu, 22, True, self.white, -1, -2),
+            ("EXIT", "EXIT GAME", 40, 515, font_menu, 20, True, self.exit_color, -4, -8),
         ]
 
         # Encapsulation: daftar item menu disimpan sebagai atribut protected
@@ -47,10 +55,24 @@ class MainMenu(LayarDasar):
 
         # Pre-render judul dengan 4x supersampling agar tepi huruf mulus
         self._title_surf = self._render_perspective_text(
-            "consolas", 72, False, "YoNDtileS", self.white, top_shift=10, bottom_shift=-4
+            font_title, 85, False, "YoNDTileS", self.white, top_shift=10, bottom_shift=-4
         )
 
-    # Membuat permukaan gradien hitam transparan dari sisi kiri ke tengah layar agar teks terbaca
+    def _muat_font(self, font_path, size, bold=False):
+        """Memuat font dari file .ttf dengan fallback ke SysFont jika file tidak ditemukan."""
+        # Cek path relatif dari root project
+        if os.path.exists(font_path):
+            try:
+                font = pygame.font.Font(font_path, size)
+                return font
+            except pygame.error as e:
+                print(f"[WARNING] Gagal memuat font '{font_path}': {e}")
+        else:
+            print(f"[WARNING] File font tidak ditemukan: '{font_path}'. Menggunakan font default.")
+
+        # Fallback ke font sistem jika .ttf gagal dimuat
+        return pygame.font.SysFont("Arial", size, bold=bold)
+
     def _buat_gradient_kiri(self, width, height, max_alpha=175):
         grad_width = max(1, width // 2)
         strip = pygame.Surface((grad_width, 1), pygame.SRCALPHA)
@@ -62,10 +84,9 @@ class MainMenu(LayarDasar):
 
         return pygame.transform.smoothscale(strip, (grad_width, height))
 
-    # Merender teks dengan efek miring/perspektif menggunakan 4x supersampling agar tepi halus
     def _render_perspective_text(self, font_name, font_size, bold, text, color, top_shift, bottom_shift):
         scale = 4
-        hi_font = pygame.font.SysFont(font_name, font_size * scale, bold=bold)
+        hi_font = self._muat_font(font_name, font_size * scale, bold=bold)
         src = hi_font.render(text, True, color).convert_alpha()
         hi_w, hi_h = src.get_size()
 
@@ -91,7 +112,6 @@ class MainMenu(LayarDasar):
         out_h = max(1, round(hi_out_h / scale))
         return pygame.transform.smoothscale(hi_dest, (out_w, out_h))
 
-    # Mendeteksi klik mouse pada item menu dan mengembalikan nama aksi/state tujuan
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for item in self._menu_items:
@@ -99,7 +119,6 @@ class MainMenu(LayarDasar):
                     return item["action"]
         return None
 
-    # Menggambar background, overlay gelap, gradien kiri, judul, dan tombol menu beserta efek hover
     def draw(self, surface, **kwargs):
         surface.blit(self._bg_image, (0, 0))
         self.gambar_overlay_gelap(surface, alpha=95)

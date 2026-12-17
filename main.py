@@ -51,7 +51,7 @@ def main():
 
     # Loop utama permainan (berjalan terus selama aplikasi terbuka)
     while running:
-        # --- A. Pengambilan Gambar Webcam & Pelacakan Ujung Jari Telunjuk ---
+        #  A. Pengambilan Gambar Webcam & Pelacakan Ujung Jari Telunjuk 
         hand_detected = False
         finger_x, finger_y = 0, 0
         webcam_surface = None
@@ -80,7 +80,7 @@ def main():
         # Mengambil objek layar yang sedang aktif berdasarkan state saat ini
         active_screen = screens[current_state]
 
-        # --- B. Penanganan Input / Event (Polymorphism pada handle_event) ---
+        # B. Penanganan Input / Event (Polymorphism pada handle_event) 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -129,8 +129,7 @@ def main():
                 elif action in screens:
                     current_state = action
 
-# --- C. Pembaruan Logika & Rendering Layar (Pure Polymorphism) ---
-# --- C. Pembaruan Logika & Rendering Layar (Pure Polymorphism) ---
+# C. Pembaruan Logika & Rendering Layar (Pure Polymorphism) 
         frame_context = {
             "hand_detected": hand_detected,
             "finger_x": finger_x,
@@ -143,7 +142,7 @@ def main():
         pygame.display.flip()  # WAJIB ada agar hasil draw tampil ke layar
         clock.tick(60)
 
-    # --- D. Pembersihan Resource Saat Aplikasi Ditutup ---
+    # D. Pembersihan Resource Saat Aplikasi Ditutup 
     musicConfig.stop_music()
     if cap.isOpened():
         cap.release()
