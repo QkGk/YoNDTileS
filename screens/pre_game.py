@@ -50,22 +50,22 @@ LONG_WAVE = [
 TRACK_METADATA = {
     "happy_birthday": {
         "title": "Happy Birthday", "duration": "01:56", "bpm": 90,
-        "genre": "Traditional", "artist": "Traditional", "time_sig": "4/4 TIME",
+        "genre": "Traditional", "artist": "Traditional",
         "cover_key": "icon1",
     },
     "river_flows": {
         "title": "River Flows in You", "duration": "02:14", "bpm": 136,
-        "genre": "Classical", "artist": "Yiruma", "time_sig": "4/4 TIME",
+        "genre": "Classical", "artist": "Yiruma",
         "cover_key": "icon2",
     },
     "twinkle_star": {
         "title": "Twinkle Twinkle Little Star", "duration": "01:40", "bpm": 100,
-        "genre": "Lullaby", "artist": "Traditional", "time_sig": "4/4 TIME",
+        "genre": "Lullaby", "artist": "Traditional",
         "cover_key": "icon3",
     },
     "canon_in_d": {
         "title": "Canon in D", "duration": "TBD", "bpm": None,
-        "genre": "TBD", "artist": "TBD", "time_sig": "4/4 TIME",
+        "genre": "TBD", "artist": "TBD",
         "cover_key": "canon",
     },
 }
@@ -73,8 +73,6 @@ TRACK_METADATA = {
 
 # Class halaman Pre-Game untuk memilih lagu, melihat detail track, dan memilih tingkat kesulitan
 class PreGameScreen(LayarDasar):
-    """Child Class dari LayarDasar untuk halaman pemilihan lagu dan tingkat kesulitan."""
-
     # Inisialisasi skala responsif, font, background, state pilihan lagu, dan hitbox tombol UI
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)
@@ -201,8 +199,6 @@ class PreGameScreen(LayarDasar):
         for idx, item in enumerate(raw_playlist):
             sid = item["id"]
             meta = TRACK_METADATA.get(sid, {})
-            raw_ts = item.get("time_signature")
-            time_sig = f"{raw_ts} TIME" if raw_ts and "TIME" not in str(raw_ts).upper() else meta.get("time_sig", "4/4 TIME")
 
             self._songs.append({
                 "id": sid,
@@ -212,7 +208,6 @@ class PreGameScreen(LayarDasar):
                 "bpm": item.get("bpm") if "bpm" in item else meta.get("bpm", 100),
                 "genre": item.get("genre") or meta.get("genre", "Classical"),
                 "artist": item.get("artist") or meta.get("artist", "Piano Arrangement"),
-                "time_sig": time_sig,
                 "cover": item.get("cover"),
                 "cover_key": meta.get("cover_key", sid.replace("_", " ")),
             })
@@ -528,7 +523,7 @@ class PreGameScreen(LayarDasar):
         sel_lbl = self.font_sel_label.render("SELECTED TRACK", True, TEXT_WHITE)
         title_surf = self.font_now_title.render(selected["title"], True, TEXT_WHITE)
         artist_surf = self.font_artist.render(f"{selected['artist']} / {selected['genre']}", True, TEXT_MUTED)
-        stats_surf = self.font_stats.render(f"LENGTH  {selected['duration']}   |   BPM  {bpm_val}   |   {selected['time_sig']}", True, TEXT_MUTED)
+        stats_surf = self.font_stats.render(f"LENGTH  {selected['duration']}   |   BPM  {bpm_val}", True, TEXT_MUTED)
 
         y_cursor = panel_rect.y + int(10 * self.sy)
         for surf_item, spacing in [(eyebrow, 2), (sel_lbl, 6), (title_surf, 3), (artist_surf, 7), (stats_surf, 10)]:

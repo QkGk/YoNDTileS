@@ -5,7 +5,7 @@ import librosa
 import numpy as np
 import pygame
 
-# Naik 2 tingkat dari core/musicConfig.py menuju root ProjectPianoo/
+#menuju root ProjectPianoo/
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOUNDS_DIR = os.path.join(BASE_DIR, "assets", "sounds")
 

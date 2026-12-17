@@ -71,8 +71,6 @@ def parse_duration(value, default: float = 120.0) -> float:
 
 
 class PlaylistScreen(LayarDasar):
-    """Child Class dari LayarDasar untuk halaman pemutar musik (Playlist)."""
-
     def __init__(self, screen_width: int, screen_height: int):
         super().__init__(screen_width, screen_height)
 

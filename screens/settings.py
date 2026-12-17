@@ -2,10 +2,8 @@ import os
 import pygame
 from screens.layar_dasar import LayarDasar
 
-
+#class untuk slider audio di halaman pengaturan
 class AudioSlider:
-    """Kelas komponen UI slider interaktif dengan enkapsulasi nilai persentase (0-100)."""
-
     def __init__(self, track_start, track_end, top, title, description, initial_value, fonts, colors, handle_img=None):
         self.track_start = track_start
         self.track_end = track_end
@@ -93,8 +91,6 @@ class AudioSlider:
 
 
 class SettingsScreen(LayarDasar):
-    """Child Class untuk halaman pengaturan volume audio permainan."""
-
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)
 
