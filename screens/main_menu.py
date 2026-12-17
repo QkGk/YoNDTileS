@@ -59,7 +59,6 @@ class MainMenu(LayarDasar):
         )
 
     def _muat_font(self, font_path, size, bold=False):
-        """Memuat font dari file .ttf dengan fallback ke SysFont jika file tidak ditemukan."""
         # Cek path relatif dari root project
         if os.path.exists(font_path):
             try:
