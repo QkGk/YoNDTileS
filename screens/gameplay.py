@@ -32,8 +32,6 @@ COUNTDOWN_MS = 3000
 
 
 class Tile:
-    """Kelas entitas balok nada (tile) yang jatuh pada salah satu dari 4 jalur piano."""
-
     def __init__(self, column, target_ms, lane_x, column_width, tile_width, tile_height, hit_line_y):
         self.column = column
         self.target_ms = target_ms
@@ -44,20 +42,16 @@ class Tile:
         self.hit_line_y = hit_line_y
 
     def sync_position(self, song_time_ms):
-        """Menghitung koordinat Y tile agar sinkron dengan waktu musik yang sedang berjalan."""
         time_diff = self.target_ms - song_time_ms
         self.y = int(self.hit_line_y - (self.height / 2) - (time_diff * PIXELS_PER_MS))
 
     def draw(self, surface, **kwargs):
-        """Menggambar balok hitam dengan garis tepi biru cyan menyala."""
         tile_rect = pygame.Rect(self.x, self.y, self.width, self.height)
         pygame.draw.rect(surface, BLACK, tile_rect, border_radius=4)
         pygame.draw.rect(surface, CYAN_GLOW, tile_rect, width=2, border_radius=4)
 
 
 class GameplayScreen(LayarDasar):
-    """Child Class utama untuk mekanik permainan Piano Tiles, skor, nyawa, dan HUD."""
-
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)
 
@@ -176,7 +170,6 @@ class GameplayScreen(LayarDasar):
         return pygame.Rect(self._rx(x), self._ry(y), self._rx(w), self._ry(h))
 
     def _build_result_landscape(self):
-        """Membangun latar belakang RESULTS sesuai warna #050a1a + overlay (4, 6, 18, 199)."""
         landscape = pygame.Surface((self.width, self.height))
         landscape.fill(RES_BG)
 
@@ -273,7 +266,6 @@ class GameplayScreen(LayarDasar):
                 pygame.mixer.music.pause()
 
     def resume_game(self):
-        """Mengaktifkan hitung mundur 3 detik sebelum melanjutkan permainan."""
         if self.paused:
             self.paused = False
             self.resume_countdown_active = True
@@ -281,7 +273,6 @@ class GameplayScreen(LayarDasar):
             self.countdown_value = 3
 
     def handle_event(self, event):
-        """Menangani input tombol Pause, Restart (R), kalibrasi offset ([ / ]), dan menu After-Game."""
         is_after_game = self.game_over or self.song_finished
 
         if is_after_game:
@@ -337,7 +328,6 @@ class GameplayScreen(LayarDasar):
         return None
 
     def update(self, hand_detected=False, finger_x=0, finger_y=0, **kwargs):
-        """Memperbarui timer, memunculkan tile sesuai beatmap, serta mengecek sentuhan jari dan nyawa."""
         if self.paused or self.game_over or self.song_finished:
             return
 
@@ -429,7 +419,6 @@ class GameplayScreen(LayarDasar):
                     break
 
     def _draw_pause_icon(self, surface):
-        """Menggambar ikon pause '||' di panel kiri atas."""
         mouse_pos = pygame.mouse.get_pos()
         is_hover = self.btn_pause_hud.collidepoint(mouse_pos)
         icon_color = CYAN_GLOW if is_hover else WHITE
@@ -446,7 +435,6 @@ class GameplayScreen(LayarDasar):
         pygame.draw.rect(surface, icon_color, (start_x + bar_w + gap, start_y, bar_w, bar_h), border_radius=4)
 
     def _draw_countdown(self, surface):
-        """Menggambar teks hitung mundur 3-2-1 di tengah jalur permainan."""
         center_x = self.game_area_x + self.game_area_w // 2
         center_y = self.height // 2
 
@@ -463,7 +451,6 @@ class GameplayScreen(LayarDasar):
         surface.blit(count_surf, (count_x, count_y))
 
     def _draw_pause_menu(self, surface):
-        """Menggambar dialog menu Pause menggunakan overlay warisan dari LayarDasar."""
         self.gambar_overlay_gelap(surface, alpha=210, color=(10, 16, 26))
 
         card_w, card_h = 360, 300
@@ -489,7 +476,6 @@ class GameplayScreen(LayarDasar):
             surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
     def _draw_after_game(self, surface):
-        """Tampilan RESULTS (font Arial, SONG FINISHED saat menang, PLEASE TRY AGAIN saat kalah)."""
         surface.blit(self.result_bg_surface, (0, 0))
         mouse_pos = pygame.mouse.get_pos()
 
