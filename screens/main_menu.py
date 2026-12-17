@@ -4,8 +4,6 @@ from screens.layar_dasar import LayarDasar
 
 # Class halaman Menu Utama dengan navigasi tombol bergaya teks perspektif
 class MainMenu(LayarDasar):
-    """Child Class yang mewarisi LayarDasar untuk menampilkan halaman Menu Utama."""
-
     # Menyiapkan daftar tombol menu, pre-render teks perspektif, background, dan gradien kiri
     def __init__(self, screen_width, screen_height):
         super().__init__(screen_width, screen_height)

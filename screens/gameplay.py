@@ -23,8 +23,6 @@ COUNTDOWN_MS = 3000
 
 # Class entitas balok nada (tile) yang mengatur posisi, hitbox, dan rendering
 class Tile:
-    """Kelas entitas balok nada (tile) dengan enkapsulasi koordinat & hitbox."""
-
     def __init__(self, column, target_ms, lane_x, column_width, tile_width, tile_height, hit_line_y):
         self._column = column
         self._target_ms = target_ms
