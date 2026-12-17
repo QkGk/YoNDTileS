@@ -52,7 +52,6 @@ class MainMenu(LayarDasar):
 
     # Membuat permukaan gradien hitam transparan dari sisi kiri ke tengah layar agar teks terbaca
     def _buat_gradient_kiri(self, width, height, max_alpha=175):
-        """Membuat overlay gradien hitam dari tepi kiri (gelap) memudar hingga tengah layar."""
         grad_width = max(1, width // 2)
         strip = pygame.Surface((grad_width, 1), pygame.SRCALPHA)
 
@@ -65,7 +64,6 @@ class MainMenu(LayarDasar):
 
     # Merender teks dengan efek miring/perspektif menggunakan 4x supersampling agar tepi halus
     def _render_perspective_text(self, font_name, font_size, bold, text, color, top_shift, bottom_shift):
-        """Merender teks perspektif dengan 4x supersampling agar garis huruf halus."""
         scale = 4
         hi_font = pygame.font.SysFont(font_name, font_size * scale, bold=bold)
         src = hi_font.render(text, True, color).convert_alpha()
@@ -95,7 +93,6 @@ class MainMenu(LayarDasar):
 
     # Mendeteksi klik mouse pada item menu dan mengembalikan nama aksi/state tujuan
     def handle_event(self, event):
-        """Override method abstrak handle_event untuk mendeteksi klik pada menu."""
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for item in self._menu_items:
                 if item["rect"].collidepoint(event.pos):
@@ -104,7 +101,6 @@ class MainMenu(LayarDasar):
 
     # Menggambar background, overlay gelap, gradien kiri, judul, dan tombol menu beserta efek hover
     def draw(self, surface, **kwargs):
-        """Override method abstrak draw dengan **kwargs untuk polimorfisme."""
         surface.blit(self._bg_image, (0, 0))
         self.gambar_overlay_gelap(surface, alpha=95)
         surface.blit(self._left_gradient, (0, 0))

@@ -34,7 +34,7 @@ class LayarDasar(ABC):
         cover_scale: bool = False,
         return_none_if_missing: bool = False,
     ):
-        """Method warisan untuk mencari, memuat, dan menskalakan gambar latar belakang."""
+        # Method warisan untuk mencari, memuat, dan menskalakan gambar latar belakang.
         if isinstance(filenames, str):
             filenames = [filenames]
 
@@ -79,21 +79,20 @@ class LayarDasar(ABC):
         return surf
 
     def gambar_overlay_gelap(self, surface, alpha: int = 210, color=(0, 0, 0)):
-        """Method warisan untuk menggambar lapisan transparan gelap agar teks lebih terbaca."""
+        #Method warisan
         overlay = pygame.Surface((self._width, self._height), pygame.SRCALPHA)
         overlay.fill((*color, alpha))
         surface.blit(overlay, (0, 0))
 
     @abstractmethod
     def handle_event(self, event):
-        """Method abstrak: wajib di-override oleh setiap Child Class untuk menangani input."""
         pass
 
     def update(self, **kwargs):
-        """Hook method opsional untuk pembaruan logika tiap frame (dapat di-override)."""
+        #Hook method 
         pass
 
     @abstractmethod
     def draw(self, surface, **kwargs):
-        """Method abstrak: wajib di-override oleh setiap Child Class untuk merender UI."""
+        #Method abstrak: wajib di-override oleh setiap Child Class untuk merender UI.
         pass
