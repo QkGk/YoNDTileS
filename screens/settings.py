@@ -123,17 +123,17 @@ class SettingsScreen(LayarDasar):
         self._sliders = [
             AudioSlider(
                 self.content_x, self.content_right, start_y,
-                "Master volume", "Overall volume for all game audio.",
+                "Master volume", "Volume keseluruhan game.",
                 80, self.fonts, self.colors, self.handle_image,
             ),
             AudioSlider(
                 self.content_x, self.content_right, start_y + spacing_y,
-                "Music volume", "Playback volume of the selected track.",
+                "Music volume", "Playback volume dari lagu yang dipilih.",
                 70, self.fonts, self.colors, self.handle_image,
             ),
             AudioSlider(
                 self.content_x, self.content_right, start_y + spacing_y * 2,
-                "Tiles effect", "Sound effects when you hit or miss a tile.",
+                "Tiles volume", "Suara ketika tile diketuk.",
                 90, self.fonts, self.colors, self.handle_image,
             ),
         ]
@@ -240,9 +240,6 @@ class SettingsScreen(LayarDasar):
 
         heading_txt = self.fonts["heading"].render("Audio", True, self.colors["primary"])
         surface.blit(heading_txt, (self.content_x, 34))
-
-        sub_txt = self.fonts["subtitle"].render("Balance the sound of your session.", True, self.colors["secondary"])
-        surface.blit(sub_txt, (self.content_x, 82))
 
         pygame.draw.line(surface, self.colors["divider"], (self.content_x, 125), (self.content_right, 125), 1)
 
