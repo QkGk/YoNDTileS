@@ -54,5 +54,5 @@ class CreditsScreen(LayarDasar):
 
         col = (95, 105, 125) if self.back_rect.collidepoint(mouse_pos) else (70, 78, 95)
         pygame.draw.rect(surface, col, self.back_rect, border_radius=10)
-        txt = self.font_btn.render("< BACK", True, (255, 255, 255))
+        txt = self.font_btn.render("BACK", True, (255, 255, 255))
         surface.blit(txt, (self.back_rect.centerx - txt.get_width() // 2, self.back_rect.centery - txt.get_height() // 2))
